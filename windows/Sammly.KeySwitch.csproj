@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>SammlyKeySwitch</AssemblyName>
+    <RootNamespace>Sammly.KeySwitch</RootNamespace>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Company>Sammly</Company>
+    <Product>Sammly KeySwitch</Product>
+    <Description>Offline Arabic and English keyboard-layout correction.</Description>
+    <Copyright>Copyright 2026 Sammly</Copyright>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('../assets/sammly.ico')">../assets/sammly.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../shared/layout.json" Link="layout.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../assets/sammly-logo.png" Link="sammly-logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('../assets/sammly-logo.png')" />
+    <None Include="../assets/sammly.ico" Link="sammly.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('../assets/sammly.ico')" />
+  </ItemGroup>
+</Project>

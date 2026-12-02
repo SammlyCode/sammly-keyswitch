@@ -1,0 +1,15 @@
+Sammly KeySwitch · 1 — Quick Start (macOS)
+
+1. Open Sammly-KeySwitch-1-macOS-Universal.dmg and drag "Sammly KeySwitch.app" into Applications.
+2. Launch Sammly KeySwitch from Applications.
+3. Choose Start at login (optional) and Enable Auto Correct, then grant Accessibility in System Settings -> Privacy & Security -> Accessibility.
+4. Ensure both "ABC" (or "U.S.") and "Arabic - PC" are added in System Settings -> Keyboard -> Input Sources.
+5. Test Auto Correct in TextEdit, Chrome, ChatGPT, or Safari:
+   - On ABC/US: type "hgsghl" + Space -> corrects to "السلام " and switches to Arabic - PC.
+   - On Arabic - PC: type "اثممخ" + Space -> corrects to "hello " and switches to ABC.
+6. Manual mode: select text and press Control + Option + L.
+
+Notes:
+- Version: 1 | Website: https://sammly.com/
+- Windows builds retain manual correction (Ctrl + Alt + L) only.
+- See README.md, README.ar.md, SECURITY.md, docs/BUILD.md, and docs/VALIDATION.md.

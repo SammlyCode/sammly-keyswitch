@@ -1,0 +1,22 @@
+# Sammly KeySwitch · 1 — Release Notes
+
+## Overview
+
+Sammly KeySwitch v1 is a free, open-source, offline-first bidirectional Arabic ↔ English keyboard-layout correction utility by [Sammly · صمملي](https://sammly.com/).
+
+## macOS (v1 — Verified on Apple Silicon)
+
+- **Automatic correction on Space (Primary mode):** Detects accidental Arabic-on-English (`hgsghl ` → `السلام `) and English-on-Arabic (`اثممخ ` → `hello `) typing after pressing Space, verifies actual text replacement in the editor, and switches the active keyboard layout (`ArabicPC` / `ABC`) when enabled.
+- **Manual correction (`Control + Option + L`):** Converts explicitly selected single-language text across editors (`w` → `ص`, `hgsghl ugd;l` → `السلام عليكم`).
+- **Offline bilingual detection:** Combines `shared/auto-words.json`, structural guards (protecting URLs, emails, paths, CamelCase, `ALL_CAPS`, numbers, code/tech tokens, and `Enter` keystrokes), and macOS offline `NSSpellChecker` (`en` + `ar`) with completion frequency ranking.
+- **Verified app compatibility (Apple Silicon `arm64`, macOS 27.0.1):**
+  - TextEdit (Rich Text and Plain Text)
+  - Google Chrome (`<input type="text">`, `<textarea>`, `contenteditable`, ProseMirror, and live ChatGPT composer without submitting; Omnibox and password fields protected)
+  - Safari (`<input type="text">`, `<textarea>`, `contenteditable`)
+  - Stickies (native Cocoa text view)
+- **Browser & clipboard safety:** Supports Chromium/WebKit non-breaking spaces (`U+00A0`), multi-paragraph `AXTextMarker` boundaries, and guarded clipboard restoration (preserving plain text and HTML/RTF while skipping concealed/transient/promised items).
+- **Packaging & signing:** Universal binary (`arm64` + `x86_64` compiled and `lipo`-verified; Intel `x86_64` runtime was not tested on Intel hardware), signed with Developer ID (`GDPAL5493N`), Hardened Runtime, and secure timestamp (`SMAppService` Launch at Login verified). Apple notarization requires configuring a local `notarytool` credential profile (`MACOS_NOTARY_PROFILE`).
+
+## Windows (Manual-Only)
+
+- Windows (`windows/`) retains manual selection conversion (`Ctrl + Alt + L`) only. Windows Auto Correct is not implemented in v1, and Windows runtime verification was not executed in this macOS release pass.

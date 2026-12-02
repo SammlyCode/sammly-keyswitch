@@ -1,0 +1,90 @@
+[
+  {
+    "input": "lpl]",
+    "output": "محمد"
+  },
+  {
+    "input": "fsl hggi hgvplk hgvpdl",
+    "output": "بسم الله الرحمن الرحيم"
+  },
+  {
+    "input": "hgsghl ugd;l",
+    "output": "السلام عليكم"
+  },
+  {
+    "input": "محمد",
+    "output": "lpl]"
+  },
+  {
+    "input": "اثممخ",
+    "output": "hello"
+  },
+  {
+    "input": "sghl",
+    "output": "سلام"
+  },
+  {
+    "input": "b",
+    "output": "لا"
+  },
+  {
+    "input": "لا",
+    "output": "b"
+  },
+  {
+    "input": "ﻻ",
+    "output": "b"
+  },
+  {
+    "input": "h 123 😊",
+    "output": "ا 123 😊"
+  },
+  {
+    "input": "H",
+    "output": "أ"
+  },
+  {
+    "input": "أ",
+    "output": "H"
+  },
+  {
+    "input": "123 !?",
+    "output": null
+  },
+  {
+    "input": "hello مرحبا",
+    "output": null
+  },
+  {
+    "input": "",
+    "output": null
+  },
+  {
+    "input": "hello\u0000",
+    "output": null
+  },
+  {
+    "input": "w",
+    "output": "ص"
+  },
+  {
+    "input": "ص",
+    "output": "w"
+  },
+  {
+    "input": "W",
+    "output": "ً"
+  },
+  {
+    "input": "اخص شق غخع",
+    "output": "how ar you"
+  },
+  {
+    "input": "how are you",
+    "output": "اخص شقث غخع"
+  },
+  {
+    "input": "hgsghl ugd;l\nاخص شق غخع",
+    "output": null
+  }
+]

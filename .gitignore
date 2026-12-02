@@ -1,0 +1,13 @@
+dist/
+**/bin/
+**/obj/
+.DS_Store
+*.p12
+*.pfx
+*.p8
+*.pem
+*.cer
+*.mobileprovision
+*.key
+*.log
+.env

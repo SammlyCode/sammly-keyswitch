@@ -1,0 +1,317 @@
+[
+  {
+    "tail": "hgsghl ",
+    "atDocumentStart": true,
+    "output": "السلام "
+  },
+  {
+    "tail": "السلام ugd;l ",
+    "atDocumentStart": true,
+    "output": "عليكم "
+  },
+  {
+    "tail": "hgsghl ugd;l ",
+    "atDocumentStart": true,
+    "output": "عليكم "
+  },
+  {
+    "tail": "lpl] ",
+    "atDocumentStart": true,
+    "output": "محمد "
+  },
+  {
+    "tail": "sghl ",
+    "atDocumentStart": true,
+    "output": "سلام "
+  },
+  {
+    "tail": "fsl ",
+    "atDocumentStart": true,
+    "output": "بسم "
+  },
+  {
+    "tail": "hggi ",
+    "atDocumentStart": true,
+    "output": "الله "
+  },
+  {
+    "tail": "hgvplk ",
+    "atDocumentStart": true,
+    "output": "الرحمن "
+  },
+  {
+    "tail": "اخص ",
+    "atDocumentStart": true,
+    "output": "how "
+  },
+  {
+    "tail": "how شقث ",
+    "atDocumentStart": true,
+    "output": "are "
+  },
+  {
+    "tail": "غخع ",
+    "atDocumentStart": true,
+    "output": "you "
+  },
+  {
+    "tail": "اثممخ ",
+    "atDocumentStart": true,
+    "output": "hello "
+  },
+  {
+    "tail": "شق ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hello ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "how ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "are ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "you ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "مرحبا ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "السلام ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "عليكم ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "محمد ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "const ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "git ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "npm ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "API ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hello@example.com ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "https://hgsghl ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "foo/hgsghl ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsghl123 ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsghl ",
+    "atDocumentStart": false,
+    "output": null
+  },
+  {
+    "tail": "prefix hgsghl ",
+    "atDocumentStart": false,
+    "output": "السلام "
+  },
+  {
+    "tail": "hgsghl  ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsghl",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsghl\n",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsghl\t",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsghlم ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "w ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "ص ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "zzzzzz ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "😀 hgsghl ",
+    "atDocumentStart": true,
+    "output": "السلام "
+  },
+  {
+    "tail": "HGS GHL ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "let ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsgh ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsgh ugd;l ",
+    "atDocumentStart": true,
+    "output": "عليكم "
+  },
+  {
+    "tail": "hgsghl ugd;l",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsghl\nugd;l ",
+    "atDocumentStart": true,
+    "output": "عليكم "
+  },
+  {
+    "tail": "hgsghl\u00a0",
+    "atDocumentStart": true,
+    "output": "السلام "
+  },
+  {
+    "tail": "اثممخ\u00a0",
+    "atDocumentStart": true,
+    "output": "hello "
+  },
+  {
+    "tail": "hgfvkhl[ ",
+    "atDocumentStart": true,
+    "output": "البرنامج "
+  },
+  {
+    "tail": "hgrhl,s ",
+    "atDocumentStart": true,
+    "output": "القاموس "
+  },
+  {
+    "tail": "hgp]drm ",
+    "atDocumentStart": true,
+    "output": "الحديقة "
+  },
+  {
+    "tail": "Hpl] ",
+    "atDocumentStart": true,
+    "output": "أحمد "
+  },
+  {
+    "tail": "صخقمي ",
+    "atDocumentStart": true,
+    "output": "world "
+  },
+  {
+    "tail": "ؤخةحعفثق ",
+    "atDocumentStart": true,
+    "output": "computer "
+  },
+  {
+    "tail": "حمثشسث ",
+    "atDocumentStart": true,
+    "output": "please "
+  },
+  {
+    "tail": "فاشىنس ",
+    "atDocumentStart": true,
+    "output": "thanks "
+  },
+  {
+    "tail": "هذا اخص ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "keySwitch ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "main.swift ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "sammly.com ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "sdk ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "don't ",
+    "atDocumentStart": true,
+    "output": null
+  },
+  {
+    "tail": "hgsghl\u00a0\u00a0",
+    "atDocumentStart": true,
+    "output": null
+  }
+]

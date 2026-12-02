@@ -1,0 +1,11 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using Sammly.KeySwitch;
+var root=AppContext.BaseDirectory;
+var engine=new KeyboardConverter(File.ReadAllText(Path.Combine(root,"layout.json")));
+var cases=JsonSerializer.Deserialize<Fixture[]>(File.ReadAllText(Path.Combine(root,"cases.json")),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})!;
+for(int i=0;i<cases.Length;i++)if(engine.Convert(cases[i].Input)?.Text!=cases[i].Output)throw new Exception($"Fixture {i+1} failed");
+if(engine.Convert(new string('a',4097))!=null)throw new Exception("Length check failed");
+Console.WriteLine($"PASS: {cases.Length+1} converter tests");
+record Fixture(string Input,string? Output);
