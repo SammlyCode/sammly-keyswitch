@@ -21,7 +21,7 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 
-Add-Type @"
+Add-Type @'
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -107,7 +107,7 @@ public static class CiDesktopProbe {
         }
     }
 }
-"@
+'@
 
 $sessionId = [System.Diagnostics.Process]::GetCurrentProcess().SessionId
 $activeConsoleSession = [CiDesktopProbe]::WTSGetActiveConsoleSessionId()
