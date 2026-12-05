@@ -1,4 +1,5 @@
 ﻿param(
+    [ValidateSet('x64', 'arm64')]
     [string]$ArchLabel = 'x64'
 )
 
@@ -49,8 +50,6 @@ public static class CiDesktopProbe {
     public static extern bool GetUserObjectInformation(IntPtr hObj, int nIndex, StringBuilder pvInfo, int nLength, out int lpnLengthNeeded);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern IntPtr LoadKeyboardLayout(string pwszKLID, uint Flags);
-    [DllImport("user32.dll")]
-    public static extern IntPtr ActivateKeyboardLayout(IntPtr hkl, uint Flags);
     [DllImport("user32.dll")]
     public static extern IntPtr GetKeyboardLayout(uint idThread);
     [DllImport("user32.dll")]
@@ -116,7 +115,7 @@ $station = [CiDesktopProbe]::GetStationName()
 $desktop = [CiDesktopProbe]::GetDesktopName()
 $userInteractive = [Environment]::UserInteractive
 
-Log "Session=$sessionId ActiveConsole=$activeConsoleSession Station=$station Desktop=$desktop UserInteractive=$userInteractive"
+Log "Arch=$ArchLabel Session=$sessionId ActiveConsole=$activeConsoleSession Station=$station Desktop=$desktop UserInteractive=$userInteractive"
 
 # 1. Installer smoke test
 $setupExe = Resolve-Path "dist/Sammly-KeySwitch-1-Windows-$ArchLabel-Setup.exe"
@@ -189,6 +188,8 @@ if ($interactiveOk) {
     $hklAr = [CiDesktopProbe]::LoadKeyboardLayout('00000401', 1)
     Log "Loaded layouts US=$hklUs AR=$hklAr"
 
+    [System.Windows.Forms.Clipboard]::SetText('SAVED_CLIPBOARD_WIN_987')
+
     $appProc = Start-Process -FilePath $installedExe -PassThru
     Start-Sleep -Milliseconds 900
 
@@ -198,68 +199,139 @@ if ($interactiveOk) {
         [CiDesktopProbe]::Tap(0x08) # Backspace
         Start-Sleep -Milliseconds 40
         [CiDesktopProbe]::PostMessage($hwnd, 0x0050, [IntPtr]::Zero, $hkl) | Out-Null
-        Start-Sleep -Milliseconds 120
+        Start-Sleep -Milliseconds 140
     }
 
     function Get-FocusedDocText {
         $fgEl = [System.Windows.Automation.AutomationElement]::FocusedElement
+        if ($fgEl -eq $null) { return '' }
         $tpObj = $null
-        if ($fgEl -ne $null -and $fgEl.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$tpObj)) {
+        if ($fgEl.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$tpObj)) {
             return $tpObj.DocumentRange.GetText(256).Replace([char]0x00A0, ' ')
+        }
+        $vpObj = $null
+        if ($fgEl.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vpObj)) {
+            return $vpObj.Current.Value.Replace([char]0x00A0, ' ')
         }
         return ''
     }
 
+    # Notepad UIA Suite
     $np2 = Start-Process -FilePath 'notepad.exe' -PassThru
     Start-Sleep -Milliseconds 1200
     try {
         $fgNp = [CiDesktopProbe]::GetForegroundWindow()
         foreach ($pair in @(
-            @{ name = 'notepad_hgsghl'; keys = 'hgsghl '; exp = 'السلام ' },
-            @{ name = 'notepad_ugdl'; keys = 'ugd;l '; exp = 'عليكم ' },
-            @{ name = 'notepad_lpl'; keys = 'lpl] '; exp = 'محمد ' }
+            @{ name = 'notepad_hgsghl'; keys = 'hgsghl '; exp = 'السلام' },
+            @{ name = 'notepad_ugdl'; keys = 'ugd;l '; exp = 'عليكم' },
+            @{ name = 'notepad_lpl'; keys = 'lpl] '; exp = 'محمد' }
         )) {
             Clear-AndSetLayout $fgNp $hklUs
             [CiDesktopProbe]::TypePhysicalKeys($pair.keys)
             Start-Sleep -Milliseconds 450
             $txt = Get-FocusedDocText
-            $guiResults[$pair.name] = $txt.Contains($pair.exp.Trim())
+            $guiResults[$pair.name] = $txt.Contains($pair.exp)
             Log "$($pair.name): pass=$($guiResults[$pair.name])"
         }
 
         foreach ($pair in @(
-            @{ name = 'notepad_hello'; keys = 'hello '; exp = 'hello ' },
-            @{ name = 'notepad_how'; keys = 'how '; exp = 'how ' },
-            @{ name = 'notepad_you'; keys = 'you '; exp = 'you ' }
+            @{ name = 'notepad_hello'; keys = 'hello '; exp = 'hello' },
+            @{ name = 'notepad_how'; keys = 'how '; exp = 'how' },
+            @{ name = 'notepad_you'; keys = 'you '; exp = 'you' }
         )) {
             Clear-AndSetLayout $fgNp $hklAr
             [CiDesktopProbe]::TypePhysicalKeys($pair.keys)
             Start-Sleep -Milliseconds 450
             $txt = Get-FocusedDocText
-            $guiResults[$pair.name] = $txt.Contains($pair.exp.Trim())
+            $guiResults[$pair.name] = $txt.Contains($pair.exp)
             Log "$($pair.name): pass=$($guiResults[$pair.name])"
         }
 
-        # Manual Ctrl+Alt+L check with AutoCorrect disabled briefly
+        # Rapid typing test
+        Clear-AndSetLayout $fgNp $hklUs
+        [CiDesktopProbe]::TypePhysicalKeys('hgsghl ', 5)
+        Start-Sleep -Milliseconds 450
+        $guiResults['notepad_rapid'] = (Get-FocusedDocText).Contains('السلام')
+        Log "notepad_rapid: pass=$($guiResults['notepad_rapid'])"
+
+        # Auto OFF + Manual Ctrl+Alt+L
         Set-ItemProperty -Path 'HKCU:\Software\Sammly\KeySwitch' -Name 'AutoCorrect' -Value 0 -Type DWord
         Stop-Process -Id $appProc.Id -Force -ErrorAction SilentlyContinue
         Start-Sleep -Milliseconds 300
         $appProc = Start-Process -FilePath $installedExe -PassThru
         Start-Sleep -Milliseconds 800
+
         Clear-AndSetLayout $fgNp $hklUs
-        [CiDesktopProbe]::TypePhysicalKeys('hgsghl ugd;l')
+        [CiDesktopProbe]::TypePhysicalKeys('hgsghl ')
+        Start-Sleep -Milliseconds 350
+        $guiResults['notepad_auto_off'] = (Get-FocusedDocText).Contains('hgsghl')
+        Log "notepad_auto_off: pass=$($guiResults['notepad_auto_off'])"
+
+        [CiDesktopProbe]::TypePhysicalKeys('ugd;l')
         Start-Sleep -Milliseconds 100
-        [CiDesktopProbe]::SendCombo(0x11, 0, 0x41) # Ctrl+A
+        [CiDesktopProbe]::SendCombo(0x11, 0, 0x41)
         Start-Sleep -Milliseconds 80
         [CiDesktopProbe]::SendCombo(0x11, 0x12, 0x4C) # Ctrl+Alt+L
         Start-Sleep -Milliseconds 500
-        $manualTxt = Get-FocusedDocText
-        $guiResults['notepad_manual'] = $manualTxt.Contains('السلام عليكم')
+        $guiResults['notepad_manual'] = (Get-FocusedDocText).Contains('السلام عليكم')
         Log "notepad_manual: pass=$($guiResults['notepad_manual'])"
     } finally {
         if (-not $np2.HasExited) { Stop-Process -Id $np2.Id -Force -ErrorAction SilentlyContinue }
-        if (-not $appProc.HasExited) { Stop-Process -Id $appProc.Id -Force -ErrorAction SilentlyContinue }
     }
+
+    # Re-enable AutoCorrect for Edge browser test
+    Set-ItemProperty -Path 'HKCU:\Software\Sammly\KeySwitch' -Name 'AutoCorrect' -Value 1 -Type DWord
+    Stop-Process -Id $appProc.Id -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 300
+    $appProc = Start-Process -FilePath $installedExe -PassThru
+    Start-Sleep -Milliseconds 800
+
+    # Edge local HTML test page (if msedge.exe is installed)
+    $edgePath = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+    if (-not (Test-Path $edgePath)) { $edgePath = "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" }
+    if (Test-Path $edgePath) {
+        $htmlPath = Join-Path $outDir "edge-test-$ArchLabel.html"
+        @'
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>KeySwitch Edge Test</title></head>
+<body>
+<input id="std-input" type="text" autofocus><br>
+<textarea id="std-textarea" rows="3"></textarea><br>
+<div id="ce-editor" contenteditable="true" style="border:1px solid #888;min-height:60px;"></div><br>
+<input id="pw-input" type="password">
+</body></html>
+'@ | Set-Content $htmlPath -Encoding UTF8
+        $edgeProc = Start-Process -FilePath $edgePath -ArgumentList "--new-window --no-first-run `"file:///$($htmlPath.Replace('\','/'))`"" -PassThru
+        Start-Sleep -Milliseconds 2500
+        try {
+            $fgEdge = [CiDesktopProbe]::GetForegroundWindow()
+            foreach ($field in @('edge_input', 'edge_textarea', 'edge_contenteditable')) {
+                Clear-AndSetLayout $fgEdge $hklUs
+                [CiDesktopProbe]::TypePhysicalKeys('hgsghl ')
+                Start-Sleep -Milliseconds 500
+                $txt = Get-FocusedDocText
+                $guiResults[$field] = $txt.Contains('السلام')
+                Log "$($field): pass=$($guiResults[$field])"
+                [CiDesktopProbe]::Tap(0x09) # Tab to next field
+                Start-Sleep -Milliseconds 250
+            }
+            # Password field must remain untouched
+            [CiDesktopProbe]::PostMessage($fgEdge, 0x0050, [IntPtr]::Zero, $hklUs) | Out-Null
+            Start-Sleep -Milliseconds 100
+            [CiDesktopProbe]::TypePhysicalKeys('hgsghl ')
+            Start-Sleep -Milliseconds 400
+            $pwTxt = Get-FocusedDocText
+            $guiResults['edge_password_protected'] = -not $pwTxt.Contains('السلام')
+            Log "edge_password_protected: pass=$($guiResults['edge_password_protected'])"
+        } finally {
+            if (-not $edgeProc.HasExited) { Stop-Process -Id $edgeProc.Id -Force -ErrorAction SilentlyContinue }
+        }
+    }
+
+    $guiResults['clipboard_preserved'] = ([System.Windows.Forms.Clipboard]::GetText() -eq 'SAVED_CLIPBOARD_WIN_987')
+    Log "clipboard_preserved: pass=$($guiResults['clipboard_preserved'])"
+
+    if (-not $appProc.HasExited) { Stop-Process -Id $appProc.Id -Force -ErrorAction SilentlyContinue }
 }
 
 # 5. Uninstaller smoke test

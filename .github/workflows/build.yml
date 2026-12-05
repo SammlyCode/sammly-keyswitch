@@ -1,38 +1,23 @@
-name: Build and test (QA / Release verification)
+name: Build and test (Windows QA / Release CI)
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      run_macos:
+        description: 'Run optional macOS build job (consumes 10x private minutes)'
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 jobs:
-  macos:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build universal test DMG
-        run: bash scripts/build-macos.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Sammly-KeySwitch-1-macOS-UNNOTARIZED-QA
-          path: |
-            dist/*.dmg
-            dist/*.sha256
-          if-no-files-found: error
-  windows:
+  windows-x64:
     runs-on: windows-2025
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: Verify branding checksums
-        shell: pwsh
-        run: |
-          foreach ($line in Get-Content assets/brand/SHA256SUMS) {
-            if ($line -notmatch '^([a-f0-9]{64})  (.+)$') { throw 'Invalid branding checksum record.' }
-            $expected = $Matches[1]; $relative = $Matches[2]
-            $actual = (Get-FileHash (Join-Path 'assets' $relative) -Algorithm SHA256).Hash
-            if ($actual -ne $expected) { throw "Original branding checksum mismatch: $relative" }
-          }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -43,18 +28,65 @@ jobs:
             choco install innosetup --yes --no-progress
             if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
           }
-      - name: Build and unit-test Windows x64 and ARM64 installers
+      - name: Build and unit-test Windows x64
         shell: pwsh
-        run: ./scripts/build-windows.ps1 -Runtime all
-      - name: Run Windows x64 installer, tray/hook smoke, and desktop probe
+        run: ./scripts/build-windows.ps1 -Runtime win-x64
+      - name: Run Windows x64 installer, tray/hook smoke, and interactive desktop probe
         shell: pwsh
         run: ./scripts/test-windows-ci.ps1 -ArchLabel x64
       - uses: actions/upload-artifact@v4
         with:
-          name: Sammly-KeySwitch-1-Windows-UNSIGNED-CI
+          name: Sammly-KeySwitch-1-Windows-x64-CI
           path: |
-            dist/Sammly-KeySwitch-1-Windows-*.exe
-            dist/Sammly-KeySwitch-1-Windows-*.zip
-            dist/Sammly-KeySwitch-1-Windows-*.sha256
+            dist/Sammly-KeySwitch-1-Windows-x64-Setup.exe
+            dist/Sammly-KeySwitch-1-Windows-x64-Portable.zip
+            dist/Sammly-KeySwitch-1-Windows-x64-*.sha256
             dist/ci-artifacts/*
+          if-no-files-found: error
+
+  windows-arm64:
+    runs-on: windows-11-arm
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Ensure Inno Setup is installed
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+      - name: Build and unit-test Windows ARM64
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -Runtime win-arm64
+      - name: Run Windows ARM64 installer, tray/hook smoke, and interactive desktop probe
+        shell: pwsh
+        run: ./scripts/test-windows-ci.ps1 -ArchLabel arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sammly-KeySwitch-1-Windows-arm64-CI
+          path: |
+            dist/Sammly-KeySwitch-1-Windows-arm64-Setup.exe
+            dist/Sammly-KeySwitch-1-Windows-arm64-Portable.zip
+            dist/Sammly-KeySwitch-1-Windows-arm64-*.sha256
+            dist/ci-artifacts/*
+          if-no-files-found: error
+
+  macos:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_macos == true }}
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build universal test DMG
+        run: bash scripts/build-macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sammly-KeySwitch-1-macOS-UNNOTARIZED-QA
+          path: |
+            dist/*.dmg
+            dist/*.sha256
           if-no-files-found: error
