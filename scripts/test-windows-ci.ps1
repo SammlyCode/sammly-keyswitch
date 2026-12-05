@@ -414,7 +414,7 @@ if ($interactiveOk) {
         )) {
             Clear-AndSetLayout $fgNp $hklUs
             [CiDesktopProbe]::TypePhysicalKeys($pair.keys)
-            $txt = Wait-ForFocusedContains $pair.exp 1500
+            $txt = Wait-ForFocusedContains $pair.exp 2200
             $guiResults[$pair.name] = $txt.Contains($pair.exp)
             if ($pair.name -eq 'notepad_hgsghl') {
                 Start-Sleep -Milliseconds 120
@@ -514,6 +514,11 @@ if ($interactiveOk) {
                 Clear-OobeOverlay
                 if ($fgBrowser -ne [IntPtr]::Zero) { [CiDesktopProbe]::ActivateWindow($fgBrowser) }
                 $focused = Focus-ByAutomationId $pair.id
+                if ((Get-ForegroundProcName) -ine $browserProcName) {
+                    $fgBrowser = Wait-ProcessWindow $browserProcName 4000
+                    if ($fgBrowser -ne [IntPtr]::Zero) { [CiDesktopProbe]::ActivateWindow($fgBrowser) }
+                    $focused = Focus-ByAutomationId $pair.id
+                }
                 $fgNow = [CiDesktopProbe]::GetForegroundWindow()
                 if ($fgNow -ne [IntPtr]::Zero) { $fgBrowser = $fgNow }
                 Clear-AndSetLayout $fgBrowser $hklUs
