@@ -29,8 +29,12 @@ internal sealed class AutoCorrection
     private static readonly string[] ExtraOfflineArabic =
     {
         "القاموس", "الحديقة", "التكوين", "سبحان", "المشكلة", "الرسالة", "التحديث",
-        "الصديق", "صديقي", "الكتابة", "المفتاح", "السيارة", "الشجرة", "المدينة"
+        "الصديق", "صديقي", "الكتابة", "المفتاح", "السيارة", "الشجرة", "المدينة",
+        "هذا", "هذه", "ذلك", "تلك", "هنا", "هناك", "كان", "كانت", "يكون",
+        "الذي", "التي", "الذين", "حيث", "بين", "بعد", "قبل", "عند", "غير", "مثل"
     };
+
+    private static readonly HashSet<string> AmbiguousArabicTokens = new(StringComparer.Ordinal) { "اخص" };
 
     private static readonly HashSet<char> ShiftedArabicLetterKeys = new() { 'B', 'G', 'H', 'N', 'T', 'Y' };
     private static readonly HashSet<char> ArabicLayoutPunctuationKeys = new() { '\'', ',', '.', '/', ';', '[', ']', '`' };
@@ -144,11 +148,11 @@ internal sealed class AutoCorrection
     private bool EvaluateArabicToEnglish(string original, string converted, string? previousWord)
     {
         if (converted.Length < 3 || !converted.All(c => c >= 'a' && c <= 'z')) return false;
-        bool arValid = IsValidArabicSpelling(original);
+        bool arValid = AmbiguousArabicTokens.Contains(original) || IsValidArabicSpelling(original);
 
         if (english.Contains(converted))
         {
-            if (arValid && previousWord != null && previousWord.All(IsArabicLetter) && IsValidArabicSpelling(previousWord))
+            if (arValid && previousWord != null && previousWord.All(IsArabicLetter) && IsValidArabicContextWord(previousWord))
                 return false;
             return true;
         }
@@ -156,6 +160,8 @@ internal sealed class AutoCorrection
         if (arValid) return false;
         return converted.Length >= 4 && IsValidEnglishSpelling(converted);
     }
+
+    private bool IsValidArabicContextWord(string word) => arabic.Contains(word) || IsValidArabicSpelling(word);
 
     private static bool IsArabicLetter(char c) =>
         (c >= '\u0621' && c <= '\u063A') || (c >= '\u0641' && c <= '\u064A') || (c >= '\uFEF5' && c <= '\uFEFC');
