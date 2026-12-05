@@ -8,7 +8,7 @@
 <p align="center">مجاني ومفتوح المصدر · يعمل محليًا دون حساب أو اشتراك</p>
 <p align="center"><strong>العربية</strong> | <a href="README.en.md" lang="en">English</a> · <a href="https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1">تحميل الإصدار 1</a> · <a href="https://sammly.com">Sammly | صمملي</a></p>
 
-<p align="center"><img src="docs/visuals/keyswitch-overview.svg" width="100%" alt="Sammly KeySwitch: Arabic and English automatic keyboard layout correction"></p>
+<p align="center"><img src="docs/visuals/keyswitch-overview.png" width="100%" alt="Sammly KeySwitch: Arabic and English automatic keyboard layout correction"></p>
 
 ## ما هو Sammly KeySwitch؟
 
@@ -28,7 +28,7 @@
 
 ## كيف تستخدمه؟
 
-![طريقة العمل: اكتب بشكل طبيعي واضغط المسافة أو حدد النص واستخدم الاختصار](docs/visuals/keyswitch-how-it-works.svg)
+![طريقة العمل: اكتب بشكل طبيعي واضغط المسافة أو حدد النص واستخدم الاختصار](docs/visuals/keyswitch-how-it-works.png)
 
 | طريقة التصحيح | macOS | Windows |
 |---|---|---|
@@ -46,7 +46,7 @@
 
 ## التثبيت والبدء السريع
 
-![البدء السريع: التحميل والتثبيت ومنح صلاحية الوصول على الماك والكتابة](docs/visuals/keyswitch-quick-start.svg)
+![البدء السريع: التحميل والتثبيت ومنح صلاحية الوصول على الماك والكتابة](docs/visuals/keyswitch-quick-start.png)
 
 ### على الماك — macOS
 
@@ -65,7 +65,7 @@
 
 ## لماذا Sammly KeySwitch؟
 
-![مجاني ومفتوح المصدر؛ تصحيح تلقائي ويدوي يعمل محليًا على ماك وويندوز](docs/visuals/keyswitch-features.svg)
+![مجاني ومفتوح المصدر؛ تصحيح تلقائي ويدوي يعمل محليًا على ماك وويندوز](docs/visuals/keyswitch-features.png)
 
 - تصحيح العربية والإنجليزية تلقائيًا عند ضغط المسافة، أو يدويًا للنص المحدد.
 - تبديل لغة الكيبورد بعد التحقق من التصحيح عند توفر اللغتين.

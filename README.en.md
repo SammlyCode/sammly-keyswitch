@@ -6,7 +6,7 @@
 <p align="center">Free and open source · Offline · No accounts or subscriptions</p>
 <p align="center"><a href="README.md">العربية</a> | <strong>English</strong> · <a href="https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1">Download v1</a> · <a href="https://sammly.com">Sammly | صمملي</a></p>
 
-<p align="center"><img src="docs/visuals/keyswitch-overview.svg" width="100%" alt="Sammly KeySwitch: Arabic and English automatic keyboard layout correction"></p>
+<p align="center"><img src="docs/visuals/keyswitch-overview.png" width="100%" alt="Sammly KeySwitch: Arabic and English automatic keyboard layout correction"></p>
 
 ## What is KeySwitch?
 
@@ -28,7 +28,7 @@ Accidentally type Arabic while your keyboard is set to English, or the other way
 
 ## How to use
 
-![How it works — type naturally, use Space or select text and press a shortcut](docs/visuals/keyswitch-how-it-works.svg)
+![How it works — type naturally, use Space or select text and press a shortcut](docs/visuals/keyswitch-how-it-works.png)
 
 | Mode | macOS | Windows |
 |---|---|---|
@@ -46,7 +46,7 @@ Auto Correct is conservative: it corrects recognized mistakes, not every possibl
 
 ## Install and get started
 
-![Quick start — download, install, approve macOS Accessibility, start typing](docs/visuals/keyswitch-quick-start.svg)
+![Quick start — download, install, approve macOS Accessibility, start typing](docs/visuals/keyswitch-quick-start.png)
 
 ### macOS
 
@@ -65,7 +65,7 @@ Startup is preselected during onboarding, with your consent. Core correction set
 
 ## Why KeySwitch?
 
-![Free, offline, Arabic and English, automatic and manual, macOS and Windows](docs/visuals/keyswitch-features.svg)
+![Free, offline, Arabic and English, automatic and manual, macOS and Windows](docs/visuals/keyswitch-features.png)
 
 - Automatic correction after Space and manual correction of selected single-language text.
 - Switch keyboard layouts after a verified correction, when both layouts are installed.
