@@ -221,7 +221,7 @@ internal static class Native
         const ushort vkLShift = 0xA0;
         var events = new[]
         {
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLShift, scan = 0x2A, extra = OurExtraInfoTag } } }
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLShift, extra = OurExtraInfoTag } } }
         };
         return SendInput(1, events, Marshal.SizeOf<Input>()) == 1;
     }
@@ -233,8 +233,8 @@ internal static class Native
         const uint keyUp = 0x0002;
         var events = new[]
         {
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, scan = 0x4B, flags = extended, extra = OurExtraInfoTag } } },
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, scan = 0x4B, flags = extended | keyUp, extra = OurExtraInfoTag } } }
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, flags = extended, extra = OurExtraInfoTag } } },
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, flags = extended | keyUp, extra = OurExtraInfoTag } } }
         };
         return SendInput(2, events, Marshal.SizeOf<Input>()) == 2;
     }
@@ -245,7 +245,7 @@ internal static class Native
         const uint keyUp = 0x0002;
         var events = new[]
         {
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLShift, scan = 0x2A, flags = keyUp, extra = OurExtraInfoTag } } }
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLShift, flags = keyUp, extra = OurExtraInfoTag } } }
         };
         return SendInput(1, events, Marshal.SizeOf<Input>()) == 1;
     }
