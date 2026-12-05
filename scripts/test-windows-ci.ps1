@@ -277,30 +277,77 @@ if ($interactiveOk) {
         return $false
     }
 
+    function Clear-OobeOverlay {
+        for ($step = 0; $step -lt 4; $step++) {
+            $wwa = Get-Process -Name 'WWAHost' -ErrorAction SilentlyContinue
+            if ($null -eq $wwa) { break }
+            Log 'Detected Windows OOBE WWAHost overlay; dismissing via UIA/process cleanup'
+            $clicked = $false
+            foreach ($btnName in @('Next', 'Accept', 'Skip', 'Skip for now')) {
+                try {
+                    $cond = New-Object System.Windows.Automation.AndCondition(
+                        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)),
+                        (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $btnName))
+                    )
+                    $btn = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+                    if ($btn -ne $null) {
+                        $invObj = $null
+                        if ($btn.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$invObj)) {
+                            $invObj.Invoke()
+                            Start-Sleep -Milliseconds 700
+                            $clicked = $true
+                            break
+                        }
+                    }
+                } catch {}
+            }
+            if (-not $clicked) {
+                Stop-Process -Name 'WWAHost' -Force -ErrorAction SilentlyContinue
+                Start-Sleep -Milliseconds 400
+                break
+            }
+        }
+        if ($null -ne (Get-Process -Name 'WWAHost' -ErrorAction SilentlyContinue)) {
+            Stop-Process -Name 'WWAHost' -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 400
+        }
+    }
+
     function Focus-NotepadEditor {
         $fg = [CiDesktopProbe]::GetForegroundWindow()
+        $fgEl = [System.Windows.Automation.AutomationElement]::FocusedElement
+        if ($fgEl -ne $null) {
+            $tpObj = $null
+            if ($fgEl.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$tpObj)) {
+                return $fg
+            }
+        }
         if ($fg -eq [IntPtr]::Zero) { return $fg }
         try {
             $winEl = [System.Windows.Automation.AutomationElement]::FromHandle($fg)
             if ($winEl -ne $null) {
-                $docCond = New-Object System.Windows.Automation.OrCondition(
-                    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Document)),
-                    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit))
-                )
+                $docCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Document)
                 $editor = $winEl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $docCond)
+                if ($editor -eq $null) {
+                    $editCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+                    $editor = $winEl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $editCond)
+                }
                 if ($editor -ne $null) {
                     $editor.SetFocus()
-                    Start-Sleep -Milliseconds 200
+                    Start-Sleep -Milliseconds 250
                 }
             }
         } catch {}
         return [CiDesktopProbe]::GetForegroundWindow()
     }
 
+    Clear-OobeOverlay
+
     # Notepad UIA Suite
     $np2 = Start-Process -FilePath 'notepad.exe' -PassThru
-    Start-Sleep -Milliseconds 2200
+    Start-Sleep -Milliseconds 2400
     try {
+        Clear-OobeOverlay
         $fgNp = Focus-NotepadEditor
         Log ("Notepad ready: hwnd=$fgNp " + (Get-FocusedInfo))
         Capture-Shot "ci-notepad-$ArchLabel.png"
@@ -401,6 +448,7 @@ if ($interactiveOk) {
         $proc = Start-Process -FilePath $exePath -ArgumentList "--user-data-dir=`"$profileDir`" --no-first-run --no-default-browser-check --disable-features=msEdgeWelcomePage,msEdgeAccountConsistency --hide-crash-restore-bubble --new-window `"$url`"" -PassThru
         Start-Sleep -Milliseconds 3500
         try {
+            Clear-OobeOverlay
             $fgBrowser = [CiDesktopProbe]::GetForegroundWindow()
             foreach ($pair in @(
                 @{ key = "${browserName}_input"; id = 'std-input' },

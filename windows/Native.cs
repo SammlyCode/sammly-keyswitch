@@ -216,6 +216,25 @@ internal static class Native
         return SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) == (uint)events.Length;
     }
 
+    internal static bool SendShiftLeft(int count)
+    {
+        if (count <= 0 || count > 64) return false;
+        const ushort vkShift = 0x10;
+        const ushort vkLeft = 0x25;
+        const uint extended = 0x0001;
+        const uint keyUp = 0x0002;
+        var events = new Input[2 + count * 2];
+        int idx = 0;
+        events[idx++] = new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkShift, extra = OurExtraInfoTag } } };
+        for (int i = 0; i < count; i++)
+        {
+            events[idx++] = new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, flags = extended, extra = OurExtraInfoTag } } };
+            events[idx++] = new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, flags = extended | keyUp, extra = OurExtraInfoTag } } };
+        }
+        events[idx++] = new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkShift, flags = keyUp, extra = OurExtraInfoTag } } };
+        return SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) == (uint)events.Length;
+    }
+
     internal static bool RequestLayout(IntPtr hwnd, KeyboardConverter.Direction target)
     {
         if (hwnd == IntPtr.Zero) return false;

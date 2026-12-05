@@ -263,22 +263,32 @@ internal static class UIABridge
         }
     }
 
-    internal static bool VerifySelectionMatches(TextPattern pattern, TextPatternRange expectedRange, string expectedText)
+    internal static bool VerifySelectionMatches(TextPattern pattern, TextPatternRange expectedRange, string expectedText, out string reason)
     {
+        reason = "ok";
         try
         {
             var sel = pattern.GetSelection();
-            if (sel.Length != 1) return false;
-            if (sel[0].CompareEndpoints(TextPatternRangeEndpoint.Start, expectedRange, TextPatternRangeEndpoint.Start) != 0 ||
-                sel[0].CompareEndpoints(TextPatternRangeEndpoint.End, expectedRange, TextPatternRangeEndpoint.End) != 0)
+            if (sel.Length != 1) { reason = $"sel_len:{sel.Length}"; return false; }
+            string actual = sel[0].GetText(expectedText.Length + 4) ?? "";
+            bool textMatch = NormalizeSpaces(actual) == NormalizeSpaces(expectedText);
+            int cmpStart = sel[0].CompareEndpoints(TextPatternRangeEndpoint.Start, expectedRange, TextPatternRangeEndpoint.Start);
+            int cmpEnd = sel[0].CompareEndpoints(TextPatternRangeEndpoint.End, expectedRange, TextPatternRangeEndpoint.End);
+            if (cmpStart != 0 || cmpEnd != 0)
             {
+                if (textMatch && cmpEnd == 0)
+                {
+                    return true;
+                }
+                reason = $"cmp:{cmpStart},{cmpEnd},len:{actual.Length},match:{textMatch}";
                 return false;
             }
-            string actual = sel[0].GetText(expectedText.Length + 4) ?? "";
-            return NormalizeSpaces(actual) == NormalizeSpaces(expectedText);
+            if (!textMatch) { reason = $"txt_len:{actual.Length}"; return false; }
+            return true;
         }
-        catch
+        catch (Exception ex)
         {
+            reason = "ex:" + ex.GetType().Name;
             return false;
         }
     }

@@ -540,9 +540,10 @@ internal sealed class KeySwitchTray : ApplicationContext
             }
 
             bool selectionConfirmed = false;
+            string selFailReason = "unknown";
             for (int i = 0; i < 6; i++)
             {
-                if (UIABridge.VerifySelectionMatches(ctx.Pattern, targetRange, candidate.Original))
+                if (UIABridge.VerifySelectionMatches(ctx.Pattern, targetRange, candidate.Original, out selFailReason))
                 {
                     selectionConfirmed = true;
                     break;
@@ -551,10 +552,24 @@ internal sealed class KeySwitchTray : ApplicationContext
                 if (Interlocked.Read(ref automaticEpoch) != epoch || Native.GetForegroundWindow() != hwnd || !Native.ModifiersReleased())
                     return;
             }
+            if (!selectionConfirmed && ctx.IsBrowser && Native.SendShiftLeft(candidate.Original.Length))
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    await Task.Delay(20);
+                    if (Interlocked.Read(ref automaticEpoch) != epoch || Native.GetForegroundWindow() != hwnd || !Native.ModifiersReleased())
+                        return;
+                    if (UIABridge.VerifySelectionMatches(ctx.Pattern, targetRange, candidate.Original, out selFailReason))
+                    {
+                        selectionConfirmed = true;
+                        break;
+                    }
+                }
+            }
             if (!selectionConfirmed)
             {
                 statusItem.Text = "Auto: selection changed; skipped";
-                Diag("auto:select_unconfirmed");
+                Diag($"auto:select_unconfirmed:{selFailReason}");
                 return;
             }
 
