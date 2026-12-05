@@ -406,6 +406,7 @@ if ($interactiveOk) {
         $fgNp = Focus-NotepadEditor
         Log ("Notepad ready: hwnd=$fgNp fgProc=$(Get-ForegroundProcName) " + (Get-FocusedInfo))
         Capture-Shot "ci-notepad-$ArchLabel.png"
+        Start-Sleep -Milliseconds 400
         foreach ($pair in @(
             @{ name = 'notepad_hgsghl'; keys = 'hgsghl '; exp = 'السلام'; expLang = 0x0401 },
             @{ name = 'notepad_ugdl'; keys = 'ugd;l '; exp = 'عليكم'; expLang = 0x0401 },
@@ -413,8 +414,7 @@ if ($interactiveOk) {
         )) {
             Clear-AndSetLayout $fgNp $hklUs
             [CiDesktopProbe]::TypePhysicalKeys($pair.keys)
-            Start-Sleep -Milliseconds 600
-            $txt = Get-FocusedDocText
+            $txt = Wait-ForFocusedContains $pair.exp 1500
             $guiResults[$pair.name] = $txt.Contains($pair.exp)
             if ($pair.name -eq 'notepad_hgsghl') {
                 $hklAfterAr = [CiDesktopProbe]::GetFocusedHkl($fgNp) -band 0xFFFF
@@ -431,8 +431,7 @@ if ($interactiveOk) {
         )) {
             Clear-AndSetLayout $fgNp $hklAr
             [CiDesktopProbe]::TypePhysicalKeys($pair.keys)
-            Start-Sleep -Milliseconds 600
-            $txt = Get-FocusedDocText
+            $txt = Wait-ForFocusedContains $pair.exp 1500
             $guiResults[$pair.name] = $txt.Contains($pair.exp)
             if ($pair.name -eq 'notepad_hello') {
                 $hklAfterEn = [CiDesktopProbe]::GetFocusedHkl($fgNp) -band 0xFFFF
@@ -445,8 +444,7 @@ if ($interactiveOk) {
         # Rapid typing test
         Clear-AndSetLayout $fgNp $hklUs
         [CiDesktopProbe]::TypePhysicalKeys('hgsghl ', 5)
-        Start-Sleep -Milliseconds 600
-        $guiResults['notepad_rapid'] = (Get-FocusedDocText).Contains('السلام')
+        $guiResults['notepad_rapid'] = (Wait-ForFocusedContains 'السلام' 1500).Contains('السلام')
         Log "notepad_rapid: pass=$($guiResults['notepad_rapid'])"
 
         # Auto OFF + Manual Ctrl+Alt+L
@@ -459,8 +457,7 @@ if ($interactiveOk) {
         $fgNp = Focus-NotepadEditor
         Clear-AndSetLayout $fgNp $hklUs
         [CiDesktopProbe]::TypePhysicalKeys('hgsghl ')
-        Start-Sleep -Milliseconds 400
-        $txtAutoOff = Get-FocusedDocText
+        $txtAutoOff = Wait-ForFocusedContains 'hgsghl' 1200
         $guiResults['notepad_auto_off'] = $txtAutoOff.Contains('hgsghl')
         Log "notepad_auto_off: len=$($txtAutoOff.Length) pass=$($guiResults['notepad_auto_off'])"
 
@@ -469,8 +466,7 @@ if ($interactiveOk) {
         [CiDesktopProbe]::SendCombo(0x11, 0, 0x41)
         Start-Sleep -Milliseconds 100
         [CiDesktopProbe]::SendCombo(0x11, 0x12, 0x4C) # Ctrl+Alt+L
-        Start-Sleep -Milliseconds 650
-        $txtManual = Get-FocusedDocText
+        $txtManual = Wait-ForFocusedContains 'السلام عليكم' 1500
         $guiResults['notepad_manual'] = $txtManual.Contains('السلام عليكم')
         Log "notepad_manual: len=$($txtManual.Length) pass=$($guiResults['notepad_manual'])"
     } finally {
