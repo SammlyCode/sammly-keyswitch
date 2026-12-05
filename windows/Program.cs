@@ -559,14 +559,15 @@ internal sealed class KeySwitchTray : ApplicationContext
                 {
                     if (shiftHeld)
                     {
-                        await Task.Delay(12);
+                        await Task.Delay(20);
                         for (int k = 0; k < candidate.Original.Length; k++)
                         {
                             if (Interlocked.Read(ref automaticEpoch) != epoch || Native.GetForegroundWindow() != hwnd)
                                 break;
                             Native.SendLeftArrow();
-                            await Task.Delay(8);
+                            await Task.Delay(10);
                         }
+                        await Task.Delay(25);
                     }
                 }
                 finally

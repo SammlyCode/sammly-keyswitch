@@ -218,10 +218,10 @@ internal static class Native
 
     internal static bool SendShiftDown()
     {
-        const ushort vkLShift = 0xA0;
+        const ushort vkShift = 0x10;
         var events = new[]
         {
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLShift, scan = 0x2A, extra = OurExtraInfoTag } } }
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkShift, scan = 0x2A, extra = OurExtraInfoTag } } }
         };
         return SendInput(1, events, Marshal.SizeOf<Input>()) == 1;
     }
@@ -241,11 +241,11 @@ internal static class Native
 
     internal static bool SendShiftUp()
     {
-        const ushort vkLShift = 0xA0;
+        const ushort vkShift = 0x10;
         const uint keyUp = 0x0002;
         var events = new[]
         {
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLShift, scan = 0x2A, flags = keyUp, extra = OurExtraInfoTag } } }
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkShift, scan = 0x2A, flags = keyUp, extra = OurExtraInfoTag } } }
         };
         return SendInput(1, events, Marshal.SizeOf<Input>()) == 1;
     }

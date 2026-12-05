@@ -417,6 +417,7 @@ if ($interactiveOk) {
             $txt = Wait-ForFocusedContains $pair.exp 1500
             $guiResults[$pair.name] = $txt.Contains($pair.exp)
             if ($pair.name -eq 'notepad_hgsghl') {
+                Start-Sleep -Milliseconds 120
                 $hklAfterAr = [CiDesktopProbe]::GetFocusedHkl($fgNp) -band 0xFFFF
                 $guiResults['notepad_layout_to_ar'] = ($hklAfterAr -eq $pair.expLang)
                 Log ("notepad_layout_to_ar: hkl=0x{0:X4} pass=$($guiResults['notepad_layout_to_ar'])" -f $hklAfterAr)
@@ -434,6 +435,7 @@ if ($interactiveOk) {
             $txt = Wait-ForFocusedContains $pair.exp 1500
             $guiResults[$pair.name] = $txt.Contains($pair.exp)
             if ($pair.name -eq 'notepad_hello') {
+                Start-Sleep -Milliseconds 120
                 $hklAfterEn = [CiDesktopProbe]::GetFocusedHkl($fgNp) -band 0xFFFF
                 $guiResults['notepad_layout_to_en'] = ($hklAfterEn -eq $pair.expLang)
                 Log ("notepad_layout_to_en: hkl=0x{0:X4} pass=$($guiResults['notepad_layout_to_en'])" -f $hklAfterEn)
