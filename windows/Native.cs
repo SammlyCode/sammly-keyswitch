@@ -11,6 +11,7 @@ internal static class Native
     internal const int WM_KEYDOWN = 0x0100;
     internal const int WM_SYSKEYDOWN = 0x0104;
     internal const uint LLKHF_INJECTED = 0x00000010;
+    internal static readonly UIntPtr OurExtraInfoTag = new(0x534B5357u);
 
     internal const int VK_BACK = 0x08;
     internal const int VK_TAB = 0x09;
@@ -165,7 +166,16 @@ internal static class Native
     internal static bool IsNonImeKeyboardActive(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero) return false;
-        uint tid = GetWindowThreadProcessId(hwnd, out _);
+        uint tid = 0;
+        var gui = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+        if (GetGUIThreadInfo(0, ref gui) && gui.hwndFocus != IntPtr.Zero)
+        {
+            tid = GetWindowThreadProcessId(gui.hwndFocus, out _);
+        }
+        if (tid == 0)
+        {
+            tid = GetWindowThreadProcessId(hwnd, out _);
+        }
         if (tid == 0) return false;
         uint hkl = unchecked((uint)GetKeyboardLayout(tid).ToInt64());
         return (hkl & 0xF0000000u) != 0xE0000000u;
@@ -180,12 +190,12 @@ internal static class Native
             events[i * 2] = new Input
             {
                 type = 1,
-                data = new InputUnion { keyboard = new KeyboardInput { scan = text[i], flags = 0x0004 } }
+                data = new InputUnion { keyboard = new KeyboardInput { scan = text[i], flags = 0x0004, extra = OurExtraInfoTag } }
             };
             events[i * 2 + 1] = new Input
             {
                 type = 1,
-                data = new InputUnion { keyboard = new KeyboardInput { scan = text[i], flags = 0x0006 } }
+                data = new InputUnion { keyboard = new KeyboardInput { scan = text[i], flags = 0x0006, extra = OurExtraInfoTag } }
             };
         }
         return SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) == (uint)events.Length;
@@ -198,10 +208,10 @@ internal static class Native
         const uint keyUp = 0x0002;
         var events = new[]
         {
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkCtrl } } },
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkV } } },
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkV, flags = keyUp } } },
-            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkCtrl, flags = keyUp } } }
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkCtrl, extra = OurExtraInfoTag } } },
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkV, extra = OurExtraInfoTag } } },
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkV, flags = keyUp, extra = OurExtraInfoTag } } },
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkCtrl, flags = keyUp, extra = OurExtraInfoTag } } }
         };
         return SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) == (uint)events.Length;
     }

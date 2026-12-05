@@ -17,12 +17,13 @@ internal static class Program
     {
         bool smoke = args.Any(a => string.Equals(a, "--smoke-test", StringComparison.OrdinalIgnoreCase));
         string? smokeLog = args.FirstOrDefault(a => a.StartsWith("--smoke-log=", StringComparison.OrdinalIgnoreCase))?["--smoke-log=".Length..];
+        string? diagLog = args.FirstOrDefault(a => a.StartsWith("--diag-log=", StringComparison.OrdinalIgnoreCase))?["--diag-log=".Length..];
         using var single = new Mutex(true, @"Local\SammlyKeySwitch", out bool first);
         if (!first) return;
         ApplicationConfiguration.Initialize();
         try
         {
-            using var tray = new KeySwitchTray(smoke, smokeLog);
+            using var tray = new KeySwitchTray(smoke, smokeLog, diagLog);
             Application.Run(tray);
         }
         catch (Exception ex)
@@ -105,9 +106,21 @@ internal sealed class KeySwitchTray : ApplicationContext
     private bool switchLayout;
     private bool browserPaste;
     private bool busy;
+    private readonly string? diagLogPath;
 
-    internal KeySwitchTray(bool smokeTest = false, string? smokeLog = null)
+    private void Diag(string stage)
     {
+        if (string.IsNullOrEmpty(diagLogPath)) return;
+        try
+        {
+            File.AppendAllText(diagLogPath, $"[{DateTime.UtcNow:HH:mm:ss.fff}] {stage}{Environment.NewLine}");
+        }
+        catch { }
+    }
+
+    internal KeySwitchTray(bool smokeTest = false, string? smokeLog = null, string? diagLog = null)
+    {
+        diagLogPath = diagLog;
         uiContext = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         string baseDir = AppContext.BaseDirectory;
         converter = new KeyboardConverter(File.ReadAllText(Path.Combine(baseDir, "layout.json")));
@@ -350,7 +363,7 @@ internal sealed class KeySwitchTray : ApplicationContext
         if (nCode >= 0 && (wParam == (IntPtr)Native.WM_KEYDOWN || wParam == (IntPtr)Native.WM_SYSKEYDOWN))
         {
             var data = Marshal.PtrToStructure<Native.KBDLLHOOKSTRUCT>(lParam);
-            if ((data.flags & Native.LLKHF_INJECTED) == 0)
+            if (data.dwExtraInfo != Native.OurExtraInfoTag)
             {
                 int vk = (int)data.vkCode;
                 if (vk == Native.VK_SPACE)
@@ -458,15 +471,16 @@ internal sealed class KeySwitchTray : ApplicationContext
     {
         spaceSeen = true;
         UpdateMonitorText();
+        Diag($"space enabled={enabled} auto={autoEnabled} busy={busy}");
         if (!enabled || !autoEnabled || busy || autoCorrection == null) return;
 
         IntPtr hwnd = Native.GetForegroundWindow();
-        if (hwnd == IntPtr.Zero) return;
+        if (hwnd == IntPtr.Zero) { Diag("auto:no_fg"); return; }
 
         // Wait briefly for the editor to commit Space to its UIA text buffer.
         await Task.Delay(25);
-        if (Interlocked.Read(ref automaticEpoch) != epoch || !enabled || !autoEnabled || busy) return;
-        if (Native.GetForegroundWindow() != hwnd || !Native.ModifiersReleased()) return;
+        if (Interlocked.Read(ref automaticEpoch) != epoch || !enabled || !autoEnabled || busy) { Diag("auto:epoch1"); return; }
+        if (Native.GetForegroundWindow() != hwnd || !Native.ModifiersReleased()) { Diag("auto:fg_or_mod1"); return; }
 
         UIABridge.CaretContext? ctx = null;
         for (int attempt = 0; attempt < 4; attempt++)
@@ -482,6 +496,7 @@ internal sealed class KeySwitchTray : ApplicationContext
         if (ctx == null)
         {
             statusItem.Text = "Auto: editor unsupported or protected";
+            Diag("auto:ctx_null");
             return;
         }
 
@@ -489,6 +504,7 @@ internal sealed class KeySwitchTray : ApplicationContext
         if (candidate == null)
         {
             statusItem.Text = "Auto: no confident match · لا تغيير";
+            Diag($"auto:no_candidate proc={ctx.ProcessName} tailLen={ctx.Tail.Length}");
             return;
         }
 
@@ -500,16 +516,21 @@ internal sealed class KeySwitchTray : ApplicationContext
             if (usePaste && snapshot == null)
             {
                 statusItem.Text = "Auto: clipboard protected or too large";
+                Diag("auto:clip_null");
                 return;
             }
 
             if (Interlocked.Read(ref automaticEpoch) != epoch || Native.GetForegroundWindow() != hwnd || !Native.ModifiersReleased())
+            {
+                Diag("auto:epoch2");
                 return;
+            }
 
             var targetRange = UIABridge.SelectTrailingRange(ctx, candidate.Original);
             if (targetRange == null)
             {
                 statusItem.Text = "Auto: selection unsupported";
+                Diag($"auto:select_null proc={ctx.ProcessName}");
                 return;
             }
 
@@ -528,6 +549,7 @@ internal sealed class KeySwitchTray : ApplicationContext
             if (!selectionConfirmed)
             {
                 statusItem.Text = "Auto: selection changed; skipped";
+                Diag("auto:select_unconfirmed");
                 return;
             }
 
@@ -561,23 +583,27 @@ internal sealed class KeySwitchTray : ApplicationContext
             if (!replaced)
             {
                 statusItem.Text = "Auto: replacement not verified";
+                Diag($"auto:replace_unverified proc={ctx.ProcessName} usePaste={usePaste}");
                 return;
             }
 
             if (switchLayout && Native.GetForegroundWindow() == hwnd)
             {
                 bool switched = Native.RequestLayout(hwnd, candidate.Direction);
+                Diag($"auto:ok proc={ctx.ProcessName} dir={candidate.Direction} switched={switched}");
                 statusItem.Text = switched
                     ? "Auto corrected · تم التصحيح تلقائياً"
                     : "Auto corrected · add target keyboard";
             }
             else
             {
+                Diag($"auto:ok proc={ctx.ProcessName} dir={candidate.Direction} switched=skip");
                 statusItem.Text = "Auto corrected · تم التصحيح تلقائياً";
             }
         }
-        catch
+        catch (Exception ex)
         {
+            Diag("auto:ex:" + ex.GetType().Name);
             statusItem.Text = "Auto: editor unsupported or blocked";
         }
         finally

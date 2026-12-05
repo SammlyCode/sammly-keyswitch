@@ -157,17 +157,24 @@ internal static class UIABridge
             bool atStart = moved < maxTail;
 
             // Isolate current paragraph when UIA TextPattern omits '\n' between Chromium <p> blocks.
-            var oneBack = caret.Clone();
-            if (Math.Abs(oneBack.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -1)) == 1)
+            try
             {
-                var paraScan = oneBack.Clone();
-                paraScan.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Paragraph, -1);
-                paraScan.MoveEndpointByRange(TextPatternRangeEndpoint.End, caret, TextPatternRangeEndpoint.End);
-                string paraText = paraScan.GetText(maxTail + 2) ?? "";
-                if (!string.IsNullOrEmpty(paraText) && paraText.Length < charText.Length && !charText.Contains('\n') && !charText.Contains('\r'))
+                var oneBack = caret.Clone();
+                if (Math.Abs(oneBack.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -1)) == 1)
                 {
-                    return new CaretContext(el, pattern, caret, paraText, true, procName, isBrowser);
+                    var paraScan = oneBack.Clone();
+                    paraScan.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Paragraph, -1);
+                    paraScan.MoveEndpointByRange(TextPatternRangeEndpoint.End, caret, TextPatternRangeEndpoint.End);
+                    string paraText = paraScan.GetText(maxTail + 2) ?? "";
+                    if (!string.IsNullOrEmpty(paraText) && paraText.Length < charText.Length && !charText.Contains('\n') && !charText.Contains('\r'))
+                    {
+                        return new CaretContext(el, pattern, caret, paraText, true, procName, isBrowser);
+                    }
                 }
+            }
+            catch
+            {
+                // Controls that omit Paragraph unit support fall back cleanly to character tail.
             }
 
             return new CaretContext(el, pattern, caret, charText, atStart, procName, isBrowser);
@@ -223,16 +230,32 @@ internal static class UIABridge
             var focused = AutomationElement.FocusedElement;
             if (focused == null || !focused.GetRuntimeId().SequenceEqual(expectedEl.GetRuntimeId()))
                 return false;
-            if (!focused.TryGetCurrentPattern(TextPattern.Pattern, out var obj) || obj is not TextPattern pattern)
-                return false;
-            var sel = pattern.GetSelection();
-            if (sel.Length != 1) return false;
-            var check = sel[0].Clone();
-            check.MoveEndpointByRange(TextPatternRangeEndpoint.Start, check, TextPatternRangeEndpoint.End);
-            int moved = Math.Abs(check.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -expectedReplacement.Length));
-            if (moved != expectedReplacement.Length) return false;
-            string actual = check.GetText(expectedReplacement.Length + 2) ?? "";
-            return NormalizeSpaces(actual) == NormalizeSpaces(expectedReplacement);
+            if (focused.TryGetCurrentPattern(TextPattern.Pattern, out var obj) && obj is TextPattern pattern)
+            {
+                var sel = pattern.GetSelection();
+                if (sel.Length == 1)
+                {
+                    var check = sel[0].Clone();
+                    check.MoveEndpointByRange(TextPatternRangeEndpoint.Start, check, TextPatternRangeEndpoint.End);
+                    int moved = Math.Abs(check.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -expectedReplacement.Length));
+                    if (moved == expectedReplacement.Length)
+                    {
+                        string actual = check.GetText(expectedReplacement.Length + 2) ?? "";
+                        if (NormalizeSpaces(actual) == NormalizeSpaces(expectedReplacement))
+                            return true;
+                    }
+                }
+            }
+            if (focused.Current.ControlType == ControlType.Edit &&
+                focused.TryGetCurrentPattern(ValuePattern.Pattern, out var vpObj) &&
+                vpObj is ValuePattern vp)
+            {
+                string val = NormalizeSpaces(vp.Current.Value ?? "");
+                string exp = NormalizeSpaces(expectedReplacement);
+                if (val.EndsWith(exp, StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
         }
         catch
         {
