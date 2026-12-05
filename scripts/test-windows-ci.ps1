@@ -42,6 +42,13 @@ public static class CiDesktopProbe {
     private struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public UIntPtr dwExtraInfo; }
 
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    public static void ActivateWindow(IntPtr hwnd) {
+        if (hwnd == IntPtr.Zero) return;
+        ShowWindow(hwnd, 9);
+        SetForegroundWindow(hwnd);
+    }
     [DllImport("user32.dll")] public static extern IntPtr GetProcessWindowStation();
     [DllImport("user32.dll")] public static extern IntPtr GetThreadDesktop(uint dwThreadId);
     [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
@@ -277,6 +284,15 @@ if ($interactiveOk) {
         return $false
     }
 
+    function Get-ForegroundProcName {
+        $fg = [CiDesktopProbe]::GetForegroundWindow()
+        if ($fg -eq [IntPtr]::Zero) { return '' }
+        $pidOut = [uint32]0
+        [void][CiDesktopProbe]::GetWindowThreadProcessId($fg, [ref]$pidOut)
+        if ($pidOut -eq 0) { return '' }
+        try { return (Get-Process -Id $pidOut -ErrorAction Stop).ProcessName } catch { return '' }
+    }
+
     function Clear-OobeOverlay {
         for ($step = 0; $step -lt 4; $step++) {
             $wwa = Get-Process -Name 'WWAHost' -ErrorAction SilentlyContinue
@@ -311,12 +327,51 @@ if ($interactiveOk) {
             Stop-Process -Name 'WWAHost' -Force -ErrorAction SilentlyContinue
             Start-Sleep -Milliseconds 400
         }
+        foreach ($blocker in @('SearchHost', 'StartMenuExperienceHost')) {
+            if ((Get-ForegroundProcName) -eq $blocker) {
+                Log "Dismissing foreground overlay $blocker"
+                [CiDesktopProbe]::Tap(0x1B)
+                Start-Sleep -Milliseconds 250
+                if ((Get-ForegroundProcName) -eq $blocker) {
+                    Stop-Process -Name $blocker -Force -ErrorAction SilentlyContinue
+                    Start-Sleep -Milliseconds 300
+                }
+            }
+        }
+    }
+
+    function Wait-ProcessWindow([string]$procName, [int]$timeoutMs = 10000) {
+        $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
+        while ([DateTime]::UtcNow -lt $deadline) {
+            $p = Get-Process -Name $procName -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+            if ($null -ne $p) {
+                Clear-OobeOverlay
+                [CiDesktopProbe]::ActivateWindow($p.MainWindowHandle)
+                Start-Sleep -Milliseconds 300
+                return $p.MainWindowHandle
+            }
+            Start-Sleep -Milliseconds 250
+        }
+        return [IntPtr]::Zero
+    }
+
+    function Wait-ForFocusedContains([string]$expected, [int]$timeoutMs = 1500) {
+        $deadline = [DateTime]::UtcNow.AddMilliseconds($timeoutMs)
+        $last = ''
+        while ([DateTime]::UtcNow -lt $deadline) {
+            $last = Get-FocusedDocText
+            if ($last.Contains($expected)) { return $last }
+            Start-Sleep -Milliseconds 120
+        }
+        return (Get-FocusedDocText)
     }
 
     function Focus-NotepadEditor {
+        $npHwnd = Wait-ProcessWindow 'Notepad' 8000
+        if ($npHwnd -ne [IntPtr]::Zero) { [CiDesktopProbe]::ActivateWindow($npHwnd) }
         $fg = [CiDesktopProbe]::GetForegroundWindow()
         $fgEl = [System.Windows.Automation.AutomationElement]::FocusedElement
-        if ($fgEl -ne $null) {
+        if (((Get-ForegroundProcName) -ieq 'notepad') -and $fgEl -ne $null) {
             $tpObj = $null
             if ($fgEl.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$tpObj)) {
                 return $fg
@@ -349,7 +404,7 @@ if ($interactiveOk) {
     try {
         Clear-OobeOverlay
         $fgNp = Focus-NotepadEditor
-        Log ("Notepad ready: hwnd=$fgNp " + (Get-FocusedInfo))
+        Log ("Notepad ready: hwnd=$fgNp fgProc=$(Get-ForegroundProcName) " + (Get-FocusedInfo))
         Capture-Shot "ci-notepad-$ArchLabel.png"
         foreach ($pair in @(
             @{ name = 'notepad_hgsghl'; keys = 'hgsghl '; exp = 'السلام'; expLang = 0x0401 },
@@ -420,6 +475,7 @@ if ($interactiveOk) {
         Log "notepad_manual: len=$($txtManual.Length) pass=$($guiResults['notepad_manual'])"
     } finally {
         if (-not $np2.HasExited) { Stop-Process -Id $np2.Id -Force -ErrorAction SilentlyContinue }
+        Stop-Process -Name 'Notepad' -Force -ErrorAction SilentlyContinue
     }
 
     # Re-enable AutoCorrect for Chromium/Edge browser test
@@ -446,28 +502,32 @@ if ($interactiveOk) {
         New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
         $url = "file:///$((Resolve-Path $htmlPath).Path.Replace('\','/'))"
         $proc = Start-Process -FilePath $exePath -ArgumentList "--user-data-dir=`"$profileDir`" --no-first-run --no-default-browser-check --disable-features=msEdgeWelcomePage,msEdgeAccountConsistency --hide-crash-restore-bubble --new-window `"$url`"" -PassThru
-        Start-Sleep -Milliseconds 3500
+        $browserProcName = if ($browserName -eq 'edge') { 'msedge' } else { 'chrome' }
+        $fgBrowser = Wait-ProcessWindow $browserProcName 12000
+        Start-Sleep -Milliseconds 1200
         try {
             Clear-OobeOverlay
-            $fgBrowser = [CiDesktopProbe]::GetForegroundWindow()
+            if ($fgBrowser -ne [IntPtr]::Zero) { [CiDesktopProbe]::ActivateWindow($fgBrowser) }
             foreach ($pair in @(
                 @{ key = "${browserName}_input"; id = 'std-input' },
                 @{ key = "${browserName}_textarea"; id = 'std-textarea' },
                 @{ key = "${browserName}_contenteditable"; id = 'ce-editor' }
             )) {
+                Clear-OobeOverlay
+                if ($fgBrowser -ne [IntPtr]::Zero) { [CiDesktopProbe]::ActivateWindow($fgBrowser) }
                 $focused = Focus-ByAutomationId $pair.id
                 $fgNow = [CiDesktopProbe]::GetForegroundWindow()
                 if ($fgNow -ne [IntPtr]::Zero) { $fgBrowser = $fgNow }
                 Clear-AndSetLayout $fgBrowser $hklUs
                 [CiDesktopProbe]::TypePhysicalKeys('hgsghl ')
-                Start-Sleep -Milliseconds 850
-                $txt = Get-FocusedDocText
+                $txt = Wait-ForFocusedContains 'السلام' 1500
                 $guiResults[$pair.key] = $txt.Contains('السلام')
-                Log "$($pair.key): focused=$focused $(Get-FocusedInfo) len=$($txt.Length) pass=$($guiResults[$pair.key])"
+                Log "$($pair.key): focused=$focused fgProc=$(Get-ForegroundProcName) $(Get-FocusedInfo) len=$($txt.Length) pass=$($guiResults[$pair.key])"
                 if ($pair.id -eq 'ce-editor') { Capture-Shot "ci-$browserName-$ArchLabel.png" }
             }
 
             # Manual Ctrl+Alt+L inside browser textarea
+            if ($fgBrowser -ne [IntPtr]::Zero) { [CiDesktopProbe]::ActivateWindow($fgBrowser) }
             $focusedManual = Focus-ByAutomationId 'std-textarea'
             $fgBrowser = [CiDesktopProbe]::GetForegroundWindow()
             Clear-AndSetLayout $fgBrowser $hklUs
@@ -476,10 +536,9 @@ if ($interactiveOk) {
             [CiDesktopProbe]::SendCombo(0x11, 0, 0x41)
             Start-Sleep -Milliseconds 100
             [CiDesktopProbe]::SendCombo(0x11, 0x12, 0x4C)
-            Start-Sleep -Milliseconds 750
-            $manualTxt = Get-FocusedDocText
+            $manualTxt = Wait-ForFocusedContains 'محمد' 1500
             $guiResults["${browserName}_manual"] = $manualTxt.Contains('محمد')
-            Log "${browserName}_manual: focused=$focusedManual len=$($manualTxt.Length) pass=$($guiResults["${browserName}_manual"])"
+            Log "${browserName}_manual: focused=$focusedManual fgProc=$(Get-ForegroundProcName) len=$($manualTxt.Length) pass=$($guiResults["${browserName}_manual"])"
 
             # Password field must remain untouched
             $focusedPw = Focus-ByAutomationId 'pw-input'

@@ -90,7 +90,7 @@ internal static class ClipboardManager
         try
         {
             if (Native.GetClipboardSequenceNumber() != expectedSequence) return null;
-            Clipboard.SetDataObject(text, true, 3, 25);
+            Clipboard.SetDataObject(text, true, 6, 30);
             return Native.GetClipboardSequenceNumber();
         }
         catch
@@ -127,7 +127,7 @@ internal static class ClipboardManager
             {
                 dataObj.SetData(kv.Key, kv.Value);
             }
-            Clipboard.SetDataObject(dataObj, true, 5, 30);
+            Clipboard.SetDataObject(dataObj, true, 12, 40);
         }
         catch
         {

@@ -552,8 +552,28 @@ internal sealed class KeySwitchTray : ApplicationContext
                 if (Interlocked.Read(ref automaticEpoch) != epoch || Native.GetForegroundWindow() != hwnd || !Native.ModifiersReleased())
                     return;
             }
-            if (!selectionConfirmed && ctx.IsBrowser && Native.SendShiftLeft(candidate.Original.Length))
+            if (!selectionConfirmed && ctx.IsBrowser && candidate.Original.Length is > 0 and <= 64)
             {
+                bool shiftHeld = Native.SendShiftDown();
+                try
+                {
+                    if (shiftHeld)
+                    {
+                        await Task.Delay(12);
+                        for (int k = 0; k < candidate.Original.Length; k++)
+                        {
+                            if (Interlocked.Read(ref automaticEpoch) != epoch || Native.GetForegroundWindow() != hwnd)
+                                break;
+                            Native.SendLeftArrow();
+                            await Task.Delay(8);
+                        }
+                    }
+                }
+                finally
+                {
+                    if (shiftHeld) Native.SendShiftUp();
+                }
+
                 for (int i = 0; i < 6; i++)
                 {
                     await Task.Delay(20);
@@ -632,31 +652,36 @@ internal sealed class KeySwitchTray : ApplicationContext
         }
     }
 
-    private static async Task<bool> ApplyClipboardPasteAndVerifyAsync(
+    private async Task<bool> ApplyClipboardPasteAndVerifyAsync(
         IntPtr hwnd,
         System.Windows.Automation.AutomationElement el,
         ClipboardSnapshot snapshot,
         string replacement)
     {
         uint? ownSeq = ClipboardManager.WriteTemporaryText(replacement, snapshot.InitialSequence);
-        if (ownSeq == null) return false;
+        if (ownSeq == null) { Diag("paste:write_fail"); return false; }
         try
         {
             if (Native.GetForegroundWindow() != hwnd || !Native.ModifiersReleased())
-                return false;
-
-            if (!Native.SendCtrlV()) return false;
-
-            for (int i = 0; i < 10; i++)
             {
-                await Task.Delay(30);
+                Diag("paste:fg_or_mod");
+                return false;
+            }
+
+            if (!Native.SendCtrlV()) { Diag("paste:ctrlv_fail"); return false; }
+
+            for (int i = 0; i < 12; i++)
+            {
+                await Task.Delay(35);
                 if (UIABridge.VerifyTrailingTextAfterCaret(el, replacement))
                     return true;
             }
+            Diag("paste:verify_fail");
             return false;
         }
         finally
         {
+            await Task.Delay(40);
             ClipboardManager.RestoreIfUnchanged(snapshot, ownSeq.Value, replacement);
         }
     }

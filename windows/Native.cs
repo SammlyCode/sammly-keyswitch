@@ -216,23 +216,38 @@ internal static class Native
         return SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) == (uint)events.Length;
     }
 
-    internal static bool SendShiftLeft(int count)
+    internal static bool SendShiftDown()
     {
-        if (count <= 0 || count > 64) return false;
-        const ushort vkShift = 0x10;
+        const ushort vkLShift = 0xA0;
+        var events = new[]
+        {
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLShift, scan = 0x2A, extra = OurExtraInfoTag } } }
+        };
+        return SendInput(1, events, Marshal.SizeOf<Input>()) == 1;
+    }
+
+    internal static bool SendLeftArrow()
+    {
         const ushort vkLeft = 0x25;
         const uint extended = 0x0001;
         const uint keyUp = 0x0002;
-        var events = new Input[2 + count * 2];
-        int idx = 0;
-        events[idx++] = new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkShift, extra = OurExtraInfoTag } } };
-        for (int i = 0; i < count; i++)
+        var events = new[]
         {
-            events[idx++] = new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, flags = extended, extra = OurExtraInfoTag } } };
-            events[idx++] = new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, flags = extended | keyUp, extra = OurExtraInfoTag } } };
-        }
-        events[idx++] = new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkShift, flags = keyUp, extra = OurExtraInfoTag } } };
-        return SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) == (uint)events.Length;
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, scan = 0x4B, flags = extended, extra = OurExtraInfoTag } } },
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLeft, scan = 0x4B, flags = extended | keyUp, extra = OurExtraInfoTag } } }
+        };
+        return SendInput(2, events, Marshal.SizeOf<Input>()) == 2;
+    }
+
+    internal static bool SendShiftUp()
+    {
+        const ushort vkLShift = 0xA0;
+        const uint keyUp = 0x0002;
+        var events = new[]
+        {
+            new Input { type = 1, data = new InputUnion { keyboard = new KeyboardInput { vk = vkLShift, scan = 0x2A, flags = keyUp, extra = OurExtraInfoTag } } }
+        };
+        return SendInput(1, events, Marshal.SizeOf<Input>()) == 1;
     }
 
     internal static bool RequestLayout(IntPtr hwnd, KeyboardConverter.Direction target)
