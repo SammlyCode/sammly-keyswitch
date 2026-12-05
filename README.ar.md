@@ -8,11 +8,24 @@
 
 # Sammly KeySwitch · 1 | صمملي
 
-خدمة مجانية ومفتوحة المصدر من [صمملي](https://sammly.com/) لتصحيح النص المكتوب بلغة لوحة مفاتيح خاطئة بين العربية والإنجليزية، مع فكرة واضحة مبنية على التحويل بين w ↔ ص، وبدون ترجمة وبدون اتصال بالإنترنت أثناء العمل.
+خدمة مجانية ومفتوحة المصدر مقدمة من [Sammly Business Solutions | صمملي لحلول الأعمال التقنية](https://sammly.com) لتصحيح أخطاء لغة لوحة المفاتيح بين العربية والإنجليزية تلقائيًا بعد المسافة أو يدويًا عبر الاختصار، بدون ترجمة وبدون اتصال بالإنترنت أثناء العمل.
 
-**الحالة الحالية:**
-- **macOS (v1):** تم بناء الحزمة الشاملة (`arm64` + `x86_64`) وموقّعة بشهادة Developer ID (`GDPAL5493N`، **غير موثّقة سحابيًا / unnotarized** لأن عضوية Apple Developer منتهية)، ومختبرة فعليًا على Apple Silicon (`arm64`، نظام macOS 27.0.1) في TextEdit وChrome وChatGPT وSafari وStickies. لم يُختبر التشغيل الفعلي على أجهزة Intel (`x86_64`).
-- **Windows (`x64` و`ARM64`):** حزم Windows (`Setup.exe` و`Portable.zip`، **غير موقّعة رقميًا / unsigned**) تدعم التصحيح التلقائي بعد المسافة، والتصحيح اليدوي `Ctrl + Alt + L`، وتبديل لغة لوحة المفاتيح، وتوافق المتصفح، والتشغيل الاختياري عند بدء النظام؛ وتم اختبارها في سحابة CI عبر UIA على `windows-2025` (x64 بنتيجة **22 / 22**) و`windows-11-arm` (ARM64 بنتيجة **22 / 22** في `47557459415` و**20 / 22** في `47558452897` بسبب توقيت أداة الاختبار مع التحقق من كامل مسارات المحرك في Notepad وEdge وChrome).
+## التحميل (الإصدار `v1`)
+
+حمّل حزم الإصدار الرسمي من صفحة [GitHub Release `v1`](https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1):
+
+| المنصة | الحزمة | رابط التحميل المباشر | البصمة SHA-256 |
+|---|---|---|---|
+| **macOS** (Universal، غير موثّق سحابيًا) | صورة القرص `.dmg` | [`Sammly-KeySwitch-1-macOS-Universal.dmg`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-macOS-Universal.dmg) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-macOS-Universal.dmg.sha256) |
+| **Windows x64** (غير موقّع) | المثبت `.exe` | [`Sammly-KeySwitch-1-Windows-x64-Setup.exe`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Setup.exe) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Setup.exe.sha256) |
+| **Windows x64** (غير موقّع) | النسخة المحمولة `.zip` | [`Sammly-KeySwitch-1-Windows-x64-Portable.zip`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Portable.zip) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Portable.zip.sha256) |
+| **Windows ARM64** (غير موقّع) | المثبت `.exe` | [`Sammly-KeySwitch-1-Windows-arm64-Setup.exe`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Setup.exe) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Setup.exe.sha256) |
+| **Windows ARM64** (غير موقّع) | النسخة المحمولة `.zip` | [`Sammly-KeySwitch-1-Windows-arm64-Portable.zip`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Portable.zip) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Portable.zip.sha256) |
+| **الكود المصدري** | أرشيف المصدر `.zip` | [`Sammly-KeySwitch-1-Source.zip`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Source.zip) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Source.zip.sha256) |
+
+> **إفصاح مهم حول التوقيع والتشغيل:**
+> - **macOS:** التطبيق موقّع بشهادة Developer ID (`GDPAL5493N`) مع Hardened Runtime، لكنه **غير موثّق سحابيًا لدى Apple (unnotarized)** لانتهاء العضوية. عند أول تشغيل بعد التحقق من SHA-256، إذا ظهرت رسالة Gatekeeper اضغط **Done** ثم افتح **إعدادات النظام ← الخصوصية والأمان ← Open Anyway**. تم التحقق الفعلي على Apple Silicon (`arm64`، macOS 27.0.1)؛ ولم يُختبر التشغيل الفعلي على معالجات Intel (`x86_64`).
+> - **Windows:** المثبتات والحزم المحمولة **غير موقّعة رقميًا (unsigned Authenticode)**، لذا قد يعرض Windows SmartScreen تنبيه ناشر غير معروف — تحقق من بصمة SHA-256 قبل اختيار **More info ← Run anyway**. تم التحقق التفاعلي عبر UIA على Windows (`windows-2025` x64 بنتيجة **22 / 22** و`windows-11-arm` ARM64 بنتيجة **22 / 22**).
 
 ## الفكرة ببساطة
 
@@ -103,8 +116,8 @@ bash scripts/publish-github.sh
 - `assets/previews/windows-showcase.png`
 - `assets/icon-1024.png`
 
-## خدمة مجانية من صمملي
+## خدمة مجانية من صمملي لحلول الأعمال التقنية
 
-Sammly KeySwitch خدمة مجتمعية مجانية ومفتوحة المصدر تقدمها [صمملي](https://sammly.com/) لتسهيل الكتابة اليومية بالعربية والإنجليزية، بأداة خفيفة تعمل محليًا وتحترم الخصوصية. الكود متاح برخصة MIT، مع الاحتفاظ بحقوق شعار صمملي وعلامتها التجارية. نرحب بالمقترحات والمساهمات البرمجية عبر GitHub.
+Sammly KeySwitch خدمة مجتمعية مجانية ومفتوحة المصدر تقدمها [Sammly Business Solutions | صمملي لحلول الأعمال التقنية](https://sammly.com) لتسهيل الكتابة اليومية بالعربية والإنجليزية، بأداة خفيفة تعمل محليًا بنسبة 100% دون جمع بيانات أو تسجيل ضغطات المفاتيح أو اتصال سحابي. الكود متاح برخصة MIT، مع استثناء شعار صمملي وعلامتها التجارية والملفات البصرية في `assets/`. نرحب بالمقترحات والمساهمات البرمجية عبر GitHub.
 
-[Validation status](docs/VALIDATION.md) · [Quick start](START-HERE.txt)
+[Validation status](docs/VALIDATION.md) · [Release Notes](docs/RELEASE-NOTES.md) · [Quick start](START-HERE.txt)

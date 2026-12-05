@@ -2,7 +2,7 @@
 
 ## Overview
 
-Sammly KeySwitch v1 is a free, open-source, offline-first bidirectional Arabic ↔ English keyboard-layout correction utility by [Sammly · صمملي](https://sammly.com/).
+Sammly KeySwitch v1 is a free, open-source, offline-first bidirectional Arabic ↔ English keyboard-layout correction utility offered by [Sammly Business Solutions | صمملي لحلول الأعمال التقنية](https://sammly.com).
 
 ## macOS (v1 — Verified on Apple Silicon)
 

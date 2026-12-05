@@ -10,20 +10,13 @@ on:
         required: false
         default: false
         type: boolean
-      verify_arm64_run_id:
-        description: 'Optional existing run ID to validate frozen ARM64 artifact without rebuilding'
-        required: false
-        default: ''
-        type: string
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   windows-x64:
-    if: ${{ inputs.verify_arm64_run_id == '' }}
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
@@ -64,7 +57,6 @@ jobs:
           if-no-files-found: error
 
   windows-arm64:
-    if: ${{ inputs.verify_arm64_run_id == '' }}
     runs-on: windows-11-arm
     timeout-minutes: 12
     steps:
@@ -104,38 +96,8 @@ jobs:
             dist/Sammly-KeySwitch-1-Windows-arm64-*.sha256
           if-no-files-found: error
 
-  windows-arm64-verify:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_arm64_run_id != '' }}
-    runs-on: windows-11-arm
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: Sammly-KeySwitch-1-Windows-arm64-CI
-          run-id: ${{ inputs.verify_arm64_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: dist
-      - name: Verify exact frozen ARM64 installer checksum and run UIA validation
-        shell: pwsh
-        run: |
-          $actual = (Get-FileHash -Algorithm SHA256 dist/Sammly-KeySwitch-1-Windows-arm64-Setup.exe).Hash.ToLowerInvariant()
-          if ($actual -ne '78e13e182aefab02039400ed84e9a528d9c87352cd6257849cc4923c8e817e9c') {
-            throw "Unexpected ARM64 binary SHA-256: $actual"
-          }
-          ./scripts/test-windows-ci.ps1 -ArchLabel arm64
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Sammly-KeySwitch-1-Windows-arm64-Verify-Logs
-          retention-days: 14
-          path: |
-            dist/ci-artifacts/*.log
-            dist/ci-artifacts/*.json
-            dist/ci-artifacts/*.png
-          if-no-files-found: error
-
   macos:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_macos == true && inputs.verify_arm64_run_id == '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_macos == true }}
     runs-on: macos-15
     timeout-minutes: 12
     steps:

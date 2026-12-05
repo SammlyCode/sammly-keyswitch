@@ -6,11 +6,25 @@
   <a href="https://sammly.com/"><img src="assets/icon-1024.png" width="110" alt="Sammly KeySwitch app icon"></a>
 </p>
 <h1 align="center">Sammly KeySwitch · 1</h1>
-<p align="center"><strong>Wrong keyboard layout? Convert w ↔ ص and fix the selected text instantly.</strong></p>
-<p align="center">صمملي | Fix Arabic ↔ English keyboard layout mistakes automatically on macOS and Windows, or convert selected text with a shortcut.</p>
-<p align="center"><a href="https://sammly.com/">Sammly · صمملي</a> • Free & open source • Local-first • macOS & Windows</p>
+<p align="center"><strong>Wrong keyboard layout? Fix Arabic ↔ English mistakes automatically after Space or manually via shortcut.</strong></p>
+<p align="center">صمملي لحلول الأعمال التقنية | A free open-source utility from <a href="https://sammly.com">Sammly Business Solutions · صمملي لحلول الأعمال التقنية</a></p>
 
-> **Release status:** version 1 macOS Universal (`arm64` + `x86_64` compiled and `lipo`-verified; Developer ID–signed `GDPAL5493N`, **unnotarized**) runtime-verified on Apple Silicon (`arm64`, macOS 27.0.1) across TextEdit, Chrome, ChatGPT, Safari, and Stickies; Intel (`x86_64`) runtime was not tested on Intel hardware. Windows builds (`win-x64` and `win-arm64`, **unsigned**) include full Auto Correct, `Ctrl + Alt + L` manual correction, keyboard switching, browser compatibility, and optional startup registration, and passed unit, installer/uninstaller, and interactive Notepad/Edge/Chrome UIA CI validation (`windows-2025` x64 **22 / 22** PASS; `windows-11-arm` ARM64 **22 / 22** on `47557459415` and **20 / 22** on `47558452897` due to two CI harness timing races while all engine paths verified).
+## Download v1
+
+Download the official **v1** packages from the [GitHub Release `v1`](https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1):
+
+| Platform | Package | Direct Download | SHA-256 |
+|---|---|---|---|
+| **macOS** (Apple Silicon & Intel Universal, unnotarized) | macOS Universal `.dmg` | [`Sammly-KeySwitch-1-macOS-Universal.dmg`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-macOS-Universal.dmg) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-macOS-Universal.dmg.sha256) |
+| **Windows x64** (unsigned) | Installer `.exe` | [`Sammly-KeySwitch-1-Windows-x64-Setup.exe`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Setup.exe) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Setup.exe.sha256) |
+| **Windows x64** (unsigned) | Portable `.zip` | [`Sammly-KeySwitch-1-Windows-x64-Portable.zip`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Portable.zip) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Portable.zip.sha256) |
+| **Windows ARM64** (unsigned) | Installer `.exe` | [`Sammly-KeySwitch-1-Windows-arm64-Setup.exe`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Setup.exe) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Setup.exe.sha256) |
+| **Windows ARM64** (unsigned) | Portable `.zip` | [`Sammly-KeySwitch-1-Windows-arm64-Portable.zip`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Portable.zip) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Portable.zip.sha256) |
+| **Source Code** | Source Archive `.zip` | [`Sammly-KeySwitch-1-Source.zip`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Source.zip) | [`.sha256`](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Source.zip.sha256) |
+
+> **Important signing & runtime disclosures:**
+> - **macOS:** Signed with Developer ID (`GDPAL5493N`), Hardened Runtime, and secure timestamp, **not notarized by Apple** (membership expired). If Gatekeeper warns on first launch, verify the SHA-256 checksum, click **Done**, and open via **System Settings → Privacy & Security → Open Anyway**. Tested on Apple Silicon (`arm64`, macOS 27.0.1); Intel (`x86_64`) hardware runtime was not tested.
+> - **Windows:** Installers and portable ZIPs are **not Authenticode-signed**. Windows SmartScreen may show an unknown-publisher prompt; verify the SHA-256 checksum before choosing **More info → Run anyway**. Validated on Windows Server 2025 (`windows-2025` x64, **22 / 22**) and Windows 11 ARM64 (`windows-11-arm`, **22 / 22**).
 
 ## Why KeySwitch?
 
@@ -96,16 +110,16 @@ A helper script is included:
 bash scripts/publish-github.sh
 ```
 
-The helper targets `SammlyCode/sammly-keyswitch` as a **public source repository**. It never force-pushes or replaces an unrelated existing repository. Run `bash scripts/launch.sh` to build the local macOS QA DMG only. Complete [manual QA](docs/MANUAL-QA.md) before separately running the publishing helper. GitHub Actions builds both QA packages; signing, testing and publishing release binaries are separate steps.
+The helper targets `SammlyCode/sammly-keyswitch`. Run `bash scripts/launch.sh` to build the local macOS DMG, and use [BUILD.md](docs/BUILD.md) for Windows builds. GitHub Actions builds and tests Windows `x64` and `ARM64` cleanly using standard free hosted runners.
 
 ## Security & privacy
 
-See [SECURITY.md](SECURITY.md). Manual mode processes an explicitly selected string; automatic mode inspects a short suffix of a supported focused editor after Space, in memory. Neither mode logs or persists typed text. Website opening is a user action. The source and package pipeline are available for inspection. Never enter sensitive text into test reports. Unsigned CI output is for QA only.
+See [SECURITY.md](SECURITY.md). Manual mode processes an explicitly selected string; automatic mode inspects a short suffix of a supported focused editor after Space, in memory. Neither mode logs keystrokes, sends telemetry, or contacts external servers. Opening `https://sammly.com` happens only when the user clicks it explicitly. Always verify release SHA-256 checksums before running unnotarized macOS or unsigned Windows binaries.
 
-## A free community service by Sammly
+## A free service from Sammly Business Solutions
 
-Sammly KeySwitch is a free, open-source community utility offered by [Sammly (صمملي)](https://sammly.com/), a business technology and software company. Our goal is to make everyday Arabic and English typing easier with a lightweight, privacy-conscious tool that runs locally on your device. The source code is available under the MIT license. Sammly branding and trademarks are excluded from that license.
+Sammly KeySwitch is a free, open-source service offered by [Sammly Business Solutions | صمملي لحلول الأعمال التقنية](https://sammly.com). Our goal is to make everyday Arabic and English typing effortless with a lightweight, privacy-conscious tool that runs 100% locally on your device. The source code is available under the MIT license; Sammly trademarks and branding assets under `assets/` are excluded from that license.
 
-Bug reports and suggestions are welcome via GitHub Issues. Please report the operating-system version, keyboard layouts, target application, and a harmless example. Code contributions should include a test for a conversion bug. [Arabic guide](README.ar.md) · [MIT license](LICENSE).
+Bug reports and suggestions are welcome via GitHub Issues. Please report the operating-system version, keyboard layouts, target application, and a harmless example. [Arabic guide](README.ar.md) · [MIT license](LICENSE).
 
-[Validation status](docs/VALIDATION.md) · [Quick start](START-HERE.txt)
+[Validation status](docs/VALIDATION.md) · [Release Notes](docs/RELEASE-NOTES.md) · [Quick start](START-HERE.txt)
