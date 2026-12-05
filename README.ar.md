@@ -1,10 +1,12 @@
+<p align="center" dir="rtl"><strong>العربية</strong> · <a href="README.en.md" lang="en">Read in English</a></p>
+
 <p align="center"><a href="https://sammly.com"><img src="assets/brand/sammly-wordmark-original.webp" width="320" alt="Sammly Business Solutions | صمملي لحلول الأعمال التقنية"></a></p>
 <p align="center"><a href="https://sammly.com"><img src="assets/icon-1024.png" width="100" alt="Sammly KeySwitch app icon"></a></p>
 
 <h1 align="center">Sammly KeySwitch · 1</h1>
 <p align="center"><strong>تصحيح تخطيط الكيبورد بالعربي والإنجليزي — تلقائيًا أو باختصار</strong></p>
 <p align="center">مجاني ومفتوح المصدر · يعمل محليًا دون حساب أو اشتراك</p>
-<p align="center"><a href="README.md">English</a> | <a href="README.ar.md">العربية</a> · <a href="https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1">تحميل الإصدار 1</a> · <a href="https://sammly.com">Sammly | صمملي</a></p>
+<p align="center"><strong>العربية</strong> | <a href="README.en.md" lang="en">English</a> · <a href="https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1">تحميل الإصدار 1</a> · <a href="https://sammly.com">Sammly | صمملي</a></p>
 
 <p align="center"><img src="docs/visuals/keyswitch-overview.svg" width="100%" alt="Sammly KeySwitch: Arabic and English automatic keyboard layout correction"></p>
 
@@ -83,6 +85,6 @@
 
 يقدّم [صمملي لحلول الأعمال التقنية | Sammly Business Solutions](https://sammly.com) التطبيق كخدمة مجانية للجميع. الكود متاح برخصة [MIT](LICENSE)، باستثناء علامة صمملي التجارية والشعار وملفات الهوية البصرية.
 
-[English guide](README.md) · [البناء من المصدر](docs/BUILD.md) · [الأمان والخصوصية](SECURITY.md) · [تقرير التحقق](docs/VALIDATION.md) · [ملاحظات الإصدار](docs/RELEASE-NOTES.md) · [الإبلاغ عن مشكلة](https://github.com/SammlyCode/sammly-keyswitch/issues)
+[English guide](README.en.md) · [البناء من المصدر](docs/BUILD.md) · [الأمان والخصوصية](SECURITY.md) · [تقرير التحقق](docs/VALIDATION.md) · [ملاحظات الإصدار](docs/RELEASE-NOTES.md) · [الإبلاغ عن مشكلة](https://github.com/SammlyCode/sammly-keyswitch/issues)
 
 الصور رسومات توضيحية لطريقة الاستخدام، وليست لقطات شاشة فعلية. عند الإبلاغ عن مشكلة، اذكر إصدار النظام وتخطيط الكيبورد والمحرر ومثالًا غير حساس.

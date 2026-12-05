@@ -1,90 +1,90 @@
+<p align="center" dir="rtl"><strong>العربية</strong> · <a href="README.en.md" lang="en">Read in English</a></p>
+
 <p align="center"><a href="https://sammly.com"><img src="assets/brand/sammly-wordmark-original.webp" width="320" alt="Sammly Business Solutions | صمملي لحلول الأعمال التقنية"></a></p>
 <p align="center"><a href="https://sammly.com"><img src="assets/icon-1024.png" width="100" alt="Sammly KeySwitch app icon"></a></p>
 
 <h1 align="center">Sammly KeySwitch · 1</h1>
-<p align="center"><strong>Fix Arabic ↔ English keyboard layout mistakes — automatically or with a shortcut</strong></p>
-<p align="center">Free and open source · Offline · No accounts or subscriptions</p>
-<p align="center"><a href="README.md">English</a> | <a href="README.ar.md">العربية</a> · <a href="https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1">Download v1</a> · <a href="https://sammly.com">Sammly | صمملي</a></p>
+<p align="center"><strong>تصحيح تخطيط الكيبورد بالعربي والإنجليزي — تلقائيًا أو باختصار</strong></p>
+<p align="center">مجاني ومفتوح المصدر · يعمل محليًا دون حساب أو اشتراك</p>
+<p align="center"><strong>العربية</strong> | <a href="README.en.md" lang="en">English</a> · <a href="https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1">تحميل الإصدار 1</a> · <a href="https://sammly.com">Sammly | صمملي</a></p>
 
 <p align="center"><img src="docs/visuals/keyswitch-overview.svg" width="100%" alt="Sammly KeySwitch: Arabic and English automatic keyboard layout correction"></p>
 
-## What is KeySwitch?
+## ما هو Sammly KeySwitch؟
 
-Accidentally type Arabic while your keyboard is set to English, or the other way around? KeySwitch converts the physical keys to the intended layout. Common mistakes are corrected after **Space**. You can also select text and correct it with a shortcut. It is **not** a translation tool.
+هل كتبت بالعربية والكيبورد مضبوط على الإنجليزية، أو العكس؟ يحوّل التطبيق المفاتيح المكتوبة إلى اللغة المقصودة. يصحّح الكلمات الواضحة تلقائيًا عند ضغط **المسافة (Space)**، أو يحوّل النص المحدد باستخدام اختصار لوحة المفاتيح. التطبيق **ليس أداة ترجمة**.
 
-> **العربية:** تطبيق مجاني لتصحيح الكتابة الناتجة عن اختيار لغة الكيبورد الخطأ. [اقرأ الشرح العربي الكامل](README.ar.md).
+## تحميل الإصدار 1
 
-## Download — version 1
-
-| Platform | Installer | Portable | Checksums |
+| النظام | التثبيت | نسخة محمولة | بصمات التحقق |
 |---|---|---|---|
-| macOS · Universal | [DMG](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-macOS-Universal.dmg) | — | [SHA-256](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-macOS-Universal.dmg.sha256) |
-| Windows · x64 (Intel / AMD) | [Setup.exe](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Setup.exe) | [ZIP](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Portable.zip) | [SHA-256](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Setup.exe.sha256) · [Portable SHA-256](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Portable.zip.sha256) |
-| Windows · ARM64 | [Setup.exe](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Setup.exe) | [ZIP](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Portable.zip) | [SHA-256](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Setup.exe.sha256) · [Portable SHA-256](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Portable.zip.sha256) |
+| macOS · Universal | [تحميل DMG](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-macOS-Universal.dmg) | — | [SHA-256](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-macOS-Universal.dmg.sha256) |
+| Windows · x64 (Intel / AMD) | [تحميل Setup](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Setup.exe) | [تحميل ZIP](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Portable.zip) | [SHA-256](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Setup.exe.sha256) · [بصمة ZIP](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-x64-Portable.zip.sha256) |
+| Windows · ARM64 | [تحميل Setup](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Setup.exe) | [تحميل ZIP](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Portable.zip) | [SHA-256](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Setup.exe.sha256) · [بصمة ZIP](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Windows-arm64-Portable.zip.sha256) |
 
-[All release files](https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1) · [Source ZIP](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Source.zip) · [Source SHA-256](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Source.zip.sha256)
+[جميع ملفات الإصدار](https://github.com/SammlyCode/sammly-keyswitch/releases/tag/v1) · [تحميل الكود المصدري](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Source.zip) · [بصمة الكود المصدري](https://github.com/SammlyCode/sammly-keyswitch/releases/download/v1/Sammly-KeySwitch-1-Source.zip.sha256)
 
-**Supported systems:** macOS 13+ (Universal Intel/Apple Silicon) and Windows 11 (x64/ARM64). Apple Silicon was tested live; Intel Mac hardware was not tested. Windows x64 and ARM64 were tested on hosted Windows environments. See the [validation report](docs/VALIDATION.md) for details and limitations.
+**الأنظمة المدعومة:** macOS 13 أو أحدث (Intel وApple Silicon)، وWindows 11 بمعماريتي x64 وARM64. اختُبر الماك فعليًا على Apple Silicon ولم يُختبر على جهاز Intel، واختُبرت نسختا ويندوز في بيئات Windows المستضافة. راجع [تقرير التحقق](docs/VALIDATION.md) للتفاصيل والقيود.
 
-## How to use
+## كيف تستخدمه؟
 
-![How it works — type naturally, use Space or select text and press a shortcut](docs/visuals/keyswitch-how-it-works.svg)
+![طريقة العمل: اكتب بشكل طبيعي واضغط المسافة أو حدد النص واستخدم الاختصار](docs/visuals/keyswitch-how-it-works.svg)
 
-| Mode | macOS | Windows |
+| طريقة التصحيح | macOS | Windows |
 |---|---|---|
-| Automatic correction | Space | Space |
-| Manual correction (select text first) | Control + Option + L | Ctrl + Alt + L |
+| التصحيح التلقائي | Space (المسافة) | Space (المسافة) |
+| التصحيح اليدوي بعد تحديد النص | Control + Option + L | Ctrl + Alt + L |
 
-| Typed on the wrong layout | Corrected text |
+| قبل التصحيح | بعد التصحيح |
 |---|---|
 | `hgsghl` + Space | السلام |
 | `ugd;l` + Space | عليكم |
 | `lpl]` + Space | محمد |
 | `اثممخ` + Space | hello |
 
-Auto Correct is conservative: it corrects recognized mistakes, not every possible word. If a word is not detected, select it and use the shortcut. If the target keyboard is installed, the app can switch layouts after verifying a correction.
+التصحيح التلقائي يركّز على الأخطاء التي يتعرف عليها بدرجة ثقة مناسبة، وليس كل الكلمات. لو لم تُصحّح كلمة، حدّدها واستخدم الاختصار اليدوي. ويمكن للتطبيق تبديل لغة الكيبورد بعد التحقق من التصحيح إذا كانت اللغة المطلوبة مثبتة بالفعل.
 
-## Install and get started
+## التثبيت والبدء السريع
 
-![Quick start — download, install, approve macOS Accessibility, start typing](docs/visuals/keyswitch-quick-start.svg)
+![البدء السريع: التحميل والتثبيت ومنح صلاحية الوصول على الماك والكتابة](docs/visuals/keyswitch-quick-start.svg)
 
-### macOS
+### على الماك — macOS
 
-1. Download the DMG and verify its SHA-256 checksum. Open it and drag **Sammly KeySwitch.app** into **Applications**.
-2. Open the app from Applications. The app is Developer ID signed but **not notarized**. If macOS blocks this trusted download, use System Settings → Privacy & Security → **Open Anyway** only after verifying its origin and checksum. Never disable Gatekeeper.
-3. Review the first-run options. Grant **Accessibility** in System Settings → Privacy & Security → Accessibility. The app activates once permission is detected.
-4. Add **Arabic – PC** and **ABC/US English** in system keyboard settings. Use the menu-bar icon to control the app.
+1. حمّل ملف DMG وتحقق من بصمة SHA-256، ثم افتحه واسحب **Sammly KeySwitch.app** إلى مجلد **Applications**.
+2. افتح التطبيق من Applications. الإصدار موقّع بشهادة Developer ID لكنه **غير موثّق لدى Apple (Notarization)**. لو منع النظام تشغيله، وبعد التأكد من المصدر والبصمة، افتح إعدادات النظام ← الخصوصية والأمان ← **Open Anyway / الفتح على أي حال**. لا تعطّل Gatekeeper.
+3. راجع إعدادات التشغيل الأولى، وامنح صلاحية **Accessibility / تسهيلات الاستخدام** من إعدادات النظام ← الخصوصية والأمان ← Accessibility. يبدأ التطبيق العمل عند اكتشاف الصلاحية.
+4. أضف تخطيطي **Arabic – PC** و**ABC/US English** من إعدادات الكيبورد، وتحكّم في التطبيق من أيقونته في شريط القوائم.
 
-### Windows
+### على ويندوز — Windows
 
-1. Download the installer for your architecture (x64 is the usual choice for Intel/AMD PCs). Verify the SHA-256 checksum, then run Setup.exe. Or extract the Portable ZIP and open the app.
-2. The Windows packages are **unsigned**. SmartScreen may warn about an unknown publisher. Only continue if you trust and verify the download; do not turn off Windows protections.
-3. Review the first-run options and add **Arabic (101)** and **English (US)** in Windows language settings. Use the tray icon near the clock to control the app.
+1. حمّل المثبت المناسب لمعمارية جهازك (x64 لأغلب أجهزة Intel وAMD)، وتحقق من بصمة SHA-256 ثم افتح Setup.exe. أو فك ضغط النسخة المحمولة Portable ZIP وشغّل التطبيق.
+2. حزم ويندوز **غير موقّعة رقميًا** وقد يظهر تنبيه SmartScreen عن ناشر غير معروف. لا تتابع إلا إذا وثقت في المصدر وتحققت من البصمة، ولا تعطّل حماية ويندوز.
+3. راجع إعدادات التشغيل الأولى، وأضف **Arabic (101)** و**English (US)** من إعدادات اللغة في ويندوز. تحكّم في التطبيق من الأيقونة بجانب الساعة.
 
-Startup is preselected during onboarding, with your consent. Core correction settings default to enabled on fresh installs. Existing preferences are preserved on updates.
+التصحيح وتبديل اللغة وتوافق المتصفح مفعّلة افتراضيًا في التثبيت الجديد. بدء التشغيل محدد مسبقًا في الإعداد الأول مع موافقتك، وتُحفظ إعداداتك السابقة عند التحديث.
 
-## Why KeySwitch?
+## لماذا Sammly KeySwitch؟
 
-![Free, offline, Arabic and English, automatic and manual, macOS and Windows](docs/visuals/keyswitch-features.svg)
+![مجاني ومفتوح المصدر؛ تصحيح تلقائي ويدوي يعمل محليًا على ماك وويندوز](docs/visuals/keyswitch-features.svg)
 
-- Automatic correction after Space and manual correction of selected single-language text.
-- Switch keyboard layouts after a verified correction, when both layouts are installed.
-- Menu-bar/tray controls: Enabled, Auto Correct, Switch keyboard, Browser compatibility, startup and Quit.
-- Local processing, no account, no subscription, no telemetry or persistent keystroke recording.
-- Tested in TextEdit, Chrome, Safari and Stickies on macOS; Notepad, Edge and Chrome on Windows. Compatibility varies by editor.
+- تصحيح العربية والإنجليزية تلقائيًا عند ضغط المسافة، أو يدويًا للنص المحدد.
+- تبديل لغة الكيبورد بعد التحقق من التصحيح عند توفر اللغتين.
+- تحكّم من شريط النظام: التفعيل، التصحيح التلقائي، تبديل اللغة، توافق المتصفح، بدء التشغيل والخروج.
+- يعمل محليًا دون حساب أو اشتراك أو تتبع أو تسجيل دائم لضغطات المفاتيح.
+- اختُبر في TextEdit وChrome وSafari وStickies على الماك، وNotepad وEdge وChrome على ويندوز. قد يختلف التوافق حسب المحرر.
 
-## Privacy, permissions and limitations
+## الخصوصية والصلاحيات والقيود
 
-Accessibility on macOS is required to read and replace text in supported editors; Windows uses native input and UI Automation. Browser compatibility may temporarily use the clipboard, with guarded restoration. Clipboard managers can observe temporary content, and restoration is not guaranteed. Disable Browser compatibility if you prefer not to use this path.
+صلاحية Accessibility على الماك مطلوبة لقراءة واستبدال النص في المحررات المدعومة. يستخدم ويندوز واجهات الإدخال وUI Automation. قد يستخدم وضع توافق المتصفح الحافظة مؤقتًا ويحاول استعادتها بطريقة محمية؛ قد تلاحظ برامج إدارة الحافظة النص المؤقت، ولا يمكن ضمان الاستعادة دائمًا. عطّل توافق المتصفح إن كنت تفضّل عدم استخدام هذا المسار.
 
-The app attempts to skip passwords, code, URLs, paths and unsupported fields, but detection and application compatibility are not perfect. Pause it before entering sensitive data or editing important unsaved content; review corrections and use Undo when needed. Automatic mode does not intercept Enter in chat applications. Supported layouts are US QWERTY and Arabic PC/101; mixed-script selections and ambiguous conversions may be declined.
+يحاول التطبيق تجنّب كلمات المرور والأكواد والروابط والمسارات والحقول غير المدعومة، لكن الكشف والتوافق ليسا مضمونين في كل الحالات. أوقف التصحيح قبل إدخال بيانات حساسة أو تحرير نص مهم غير محفوظ، وراجع النص الناتج واستخدم التراجع عند الحاجة. لا يعترض الوضع التلقائي زر Enter في تطبيقات المحادثة. يدعم US QWERTY وArabic PC/101؛ قد يرفض النص المختلط أو التصحيحات الملتبسة.
 
-**Pause or uninstall:** Turn off Auto Correct to keep manual mode, or turn off Enabled/Quit to stop correction. On macOS, turn off Launch at login, quit, remove the app from Applications and optionally remove its Accessibility entry. On Windows, quit and uninstall from Settings → Apps → Installed apps; portable users can disable startup, quit and remove the extracted folder.
+**الإيقاف أو الإزالة:** عطّل Auto Correct للإبقاء على التصحيح اليدوي، أو عطّل Enabled/اختر Quit لإيقاف التصحيح. على الماك، أوقف Launch at login واخرج من البرنامج واحذفه من Applications، ويمكن إزالة صلاحية Accessibility. على ويندوز، اخرج منه ثم احذفه من إعدادات التطبيقات المثبتة؛ وللنسخة المحمولة، أوقف بدء التشغيل واخرج واحذف المجلد المستخرج.
 
-## Open source and support
+## خدمة مجانية ومفتوحة المصدر
 
-A free community service from [Sammly Business Solutions | صمملي لحلول الأعمال التقنية](https://sammly.com). Source code is under the [MIT license](LICENSE), excluding Sammly trademarks and branding assets.
+يقدّم [صمملي لحلول الأعمال التقنية | Sammly Business Solutions](https://sammly.com) التطبيق كخدمة مجانية للجميع. الكود متاح برخصة [MIT](LICENSE)، باستثناء علامة صمملي التجارية والشعار وملفات الهوية البصرية.
 
-[Arabic guide](README.ar.md) · [Build from source](docs/BUILD.md) · [Security & privacy](SECURITY.md) · [Validation](docs/VALIDATION.md) · [Release notes](docs/RELEASE-NOTES.md) · [Report an issue](https://github.com/SammlyCode/sammly-keyswitch/issues)
+[English guide](README.en.md) · [البناء من المصدر](docs/BUILD.md) · [الأمان والخصوصية](SECURITY.md) · [تقرير التحقق](docs/VALIDATION.md) · [ملاحظات الإصدار](docs/RELEASE-NOTES.md) · [الإبلاغ عن مشكلة](https://github.com/SammlyCode/sammly-keyswitch/issues)
 
-The visuals are explanatory illustrations, not screenshots. Please include your OS, keyboard layouts, editor and a harmless example when reporting a problem.
+الصور رسومات توضيحية لطريقة الاستخدام، وليست لقطات شاشة فعلية. عند الإبلاغ عن مشكلة، اذكر إصدار النظام وتخطيط الكيبورد والمحرر ومثالًا غير حساس.
