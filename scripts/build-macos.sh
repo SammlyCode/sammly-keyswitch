@@ -20,11 +20,11 @@ for size in 16 32 128 256 512; do
   doubled=$((size*2)); sips -z "$doubled" "$doubled" assets/icon-1024.png --out "$work/AppIcon.iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$work/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
-xcrun swiftc macos/Converter.swift macos/AutoCorrection.swift tests/main.swift -o "$work/converter-tests"
+xcrun swiftc macos/Converter.swift macos/AutoCorrection.swift macos/AppPreferences.swift tests/main.swift -o "$work/converter-tests"
 "$work/converter-tests" shared/layout.json tests/cases.json shared/auto-words.json tests/auto-cases.json
 sdk=$(xcrun --sdk macosx --show-sdk-path)
 for arch in arm64 x86_64; do
-  xcrun swiftc -O -target "${arch}-apple-macosx13.0" -sdk "$sdk" macos/Converter.swift macos/AutoCorrection.swift macos/InputSourceManager.swift macos/AccessibilityBridge.swift macos/ClipboardManager.swift macos/main.swift -framework AppKit -framework ApplicationServices -framework Carbon -framework ServiceManagement -o "$work/$arch"
+  xcrun swiftc -O -target "${arch}-apple-macosx13.0" -sdk "$sdk" macos/Converter.swift macos/AutoCorrection.swift macos/AppPreferences.swift macos/InputSourceManager.swift macos/AccessibilityBridge.swift macos/ClipboardManager.swift macos/main.swift -framework AppKit -framework ApplicationServices -framework Carbon -framework ServiceManagement -o "$work/$arch"
 done
 xcrun lipo -create "$work/arm64" "$work/x86_64" -output "$app/Contents/MacOS/SammlyKeySwitch"
 # lipo requires the input file before the variable-length architecture list.

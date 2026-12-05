@@ -50,7 +50,10 @@ final class KeySwitchApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var busy = false
     private var browserPaste = true
     private var resultLabel = "Ready · جاهز"
-    private let prefs = UserDefaults.standard
+    private let prefsStore = AppPreferencesStore()
+    private var onboardingDone = false
+    private var wasTrusted = false
+    private var permissionAlertShownThisSession = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let url = Bundle.main.url(forResource: "layout", withExtension: "json"),
@@ -65,10 +68,13 @@ final class KeySwitchApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             automatic = try? AutoCorrection(converter: engine, data: data)
         }
 
-        autoEnabled = prefs.object(forKey: "autoCorrectV1") as? Bool ?? false
-        enabled = prefs.object(forKey: "enabled") as? Bool ?? true
-        switchLayout = prefs.object(forKey: "switchLayout") as? Bool ?? true
-        browserPaste = prefs.object(forKey: "browserPaste") as? Bool ?? true
+        let state = prefsStore.loadState()
+        enabled = state.enabled
+        autoEnabled = state.autoCorrect
+        switchLayout = state.switchLayout
+        browserPaste = state.browserPaste
+        onboardingDone = state.onboardingDone
+        wasTrusted = AXIsProcessTrusted()
 
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -81,8 +87,10 @@ final class KeySwitchApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if result != noErr { resultLabel = "Manual shortcut unavailable" }
 
         registerShortcut()
-        if !AXIsProcessTrusted(), enabled {
+        if !wasTrusted && enabled {
             resultLabel = "Accessibility required · الصلاحيات مطلوبة"
+        } else if !enabled {
+            resultLabel = "Paused · متوقف"
         }
         rebuildMenu()
 
@@ -95,12 +103,11 @@ final class KeySwitchApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         DispatchQueue.main.async {
-            self.firstRunSetup()
-            self.setupAutoMode()
+            self.runFirstLaunchOrPermissionCheck()
             self.refreshAutoMonitor()
         }
         permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
-            self?.refreshAutoMonitor()
+            self?.pollAccessibilityAndMonitors()
         }
     }
 
@@ -109,41 +116,115 @@ final class KeySwitchApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return path.hasPrefix("/Applications/") || path.hasPrefix(NSHomeDirectory() + "/Applications/")
     }
 
-    private func firstRunSetup() {
-        guard isInstalledInApplications() else { return }
-        if !prefs.bool(forKey: "startupSetupV1") {
-            if SMAppService.mainApp.status == .enabled {
-                prefs.set(true, forKey: "startupSetupV1")
-            } else {
-                let a = NSAlert()
-                a.messageText = "Welcome to Sammly KeySwitch"
-                a.informativeText = "Start at login so KeySwitch is ready whenever you type. You can turn this off any time. Auto Correct fixes Arabic ↔ English layout mistakes after Space; manual shortcut is Control + Option + L. Accessibility is required.\n\nابدأ التشغيل مع الماك، ويمكنك إيقافه من القائمة."
-                a.addButton(withTitle: "Start at login · بدء التشغيل")
-                a.addButton(withTitle: "Not now · لاحقاً")
-                NSApp.activate(ignoringOtherApps: true)
-                let start = a.runModal() == .alertFirstButtonReturn
-                prefs.set(true, forKey: "startupSetupV1")
-                if start { enableLogin() }
-            }
-        }
-        if !AXIsProcessTrusted() && !prefs.bool(forKey: "accessPromptedV1") {
-            prefs.set(true, forKey: "accessPromptedV1")
-            requestAccess()
+    private func openAccessibilitySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
         }
     }
 
-    private func setupAutoMode() {
-        guard automatic != nil, !prefs.bool(forKey: "autoSetupV1"), isInstalledInApplications() else { return }
+    private func runFirstLaunchOrPermissionCheck() {
+        if !isInstalledInApplications() {
+            if !onboardingDone {
+                let a = NSAlert()
+                a.messageText = "Move to Applications · انقل التطبيق إلى Applications"
+                a.informativeText = "For reliable Accessibility permissions and Launch at login, move Sammly KeySwitch.app into your Applications folder and open it from there.\n\nلعمل الصلاحيات وبدء التشغيل بشكل مستقر، يُفضّل نقل التطبيق إلى مجلد Applications."
+                a.addButton(withTitle: "Continue · متابعة")
+                a.addButton(withTitle: "Quit · خروج")
+                NSApp.activate(ignoringOtherApps: true)
+                if a.runModal() == .alertSecondButtonReturn {
+                    NSApp.terminate(nil)
+                    return
+                }
+            }
+            return
+        }
+
+        if !onboardingDone {
+            let a = NSAlert()
+            a.messageText = "Welcome to Sammly KeySwitch · أهلاً بك في صمملي"
+            a.informativeText = "Automatic Arabic ↔ English keyboard-layout correction after Space, plus manual shortcut Control + Option + L.\n\n• Enabled, Auto Correct, Keyboard Switching, and Browser Compatibility are ready by default.\n• 100% offline: no keystroke logging, cloud inference, or telemetry.\n• Requires Accessibility permission on the next step.\n\nتصحيح تلقائي للغة الكتابة بعد المسافة، أو يدوياً عبر Control + Option + L. يعمل محلياً بالكامل بدون أي تتبع."
+            let loginCheck = NSButton(checkboxWithTitle: "Launch at login · بدء التشغيل مع النظام", target: nil, action: nil)
+            loginCheck.state = .on
+            loginCheck.sizeToFit()
+            a.accessoryView = loginCheck
+            a.addButton(withTitle: "Continue · متابعة")
+            a.addButton(withTitle: "Manual only · يدوي فقط")
+            NSApp.activate(ignoringOtherApps: true)
+            let enableAuto = a.runModal() == .alertFirstButtonReturn
+            let wantsLogin = loginCheck.state == .on
+
+            autoEnabled = enableAuto
+            onboardingDone = true
+            prefsStore.completeOnboarding(autoCorrect: enableAuto)
+            if wantsLogin { enableLogin() }
+            rebuildMenu()
+        }
+
+        if !AXIsProcessTrusted() {
+            promptForAccessibilityIfNeeded()
+        } else {
+            refreshAutoMonitor()
+            updateReadyStatusAfterPermission()
+        }
+    }
+
+    private func promptForAccessibilityIfNeeded() {
+        guard !AXIsProcessTrusted(), !permissionAlertShownThisSession else { return }
+        permissionAlertShownThisSession = true
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+        guard !AXIsProcessTrusted() else {
+            refreshAutoMonitor()
+            updateReadyStatusAfterPermission()
+            return
+        }
         let a = NSAlert()
-        a.messageText = "Auto Correct · التصحيح التلقائي"
-        a.informativeText = "Automatically correct Arabic/English keyboard mistakes after Space in supported editors and browsers, and switch to the matching keyboard layout. KeySwitch inspects only a short word suffix after Space, never logs keystrokes, and never reads password fields. Browser compatibility may briefly use the clipboard. Pause or disable at any time.\n\nتفعيل التصحيح التلقائي للكلمات عند الضغط على المسافة في المحررات والمتصفحات المدعومة."
-        a.addButton(withTitle: "Enable Auto Correct · تفعيل")
-        a.addButton(withTitle: "Manual only · يدوي فقط")
+        a.messageText = "Accessibility Permission Required · الصلاحيات مطلوبة"
+        a.informativeText = "Enable Sammly KeySwitch in System Settings → Privacy & Security → Accessibility. KeySwitch activates automatically as soon as you grant permission—no restart required.\n\nفعّل Sammly KeySwitch من إعدادات النظام ← الخصوصية والأمان ← إمكانية الوصول، وسيبدأ العمل تلقائياً دون إعادة تشغيل."
+        a.addButton(withTitle: "Open Accessibility Settings · فتح الإعدادات")
+        a.addButton(withTitle: "Later · لاحقاً")
         NSApp.activate(ignoringOtherApps: true)
-        autoEnabled = a.runModal() == .alertFirstButtonReturn
-        prefs.set(autoEnabled, forKey: "autoCorrectV1")
-        prefs.set(true, forKey: "autoSetupV1")
-        if autoEnabled && !AXIsProcessTrusted() { requestAccess() }
+        if a.runModal() == .alertFirstButtonReturn {
+            openAccessibilitySettings()
+        }
+    }
+
+    private func pollAccessibilityAndMonitors() {
+        let trusted = AXIsProcessTrusted()
+        if trusted != wasTrusted {
+            wasTrusted = trusted
+            if trusted {
+                permissionAlertShownThisSession = false
+                refreshAutoMonitor()
+                updateReadyStatusAfterPermission()
+                return
+            } else {
+                removeEventMonitors()
+                if enabled {
+                    resultLabel = "Accessibility required · الصلاحيات مطلوبة"
+                }
+                rebuildMenu()
+                if onboardingDone {
+                    promptForAccessibilityIfNeeded()
+                }
+                return
+            }
+        }
+        refreshAutoMonitor()
+    }
+
+    private func updateReadyStatusAfterPermission() {
+        if !enabled {
+            resultLabel = "Paused · متوقف"
+        } else if !AXIsProcessTrusted() {
+            resultLabel = "Accessibility required · الصلاحيات مطلوبة"
+        } else if hotKey == nil {
+            resultLabel = "Manual shortcut unavailable"
+        } else if autoEnabled && keyMonitor == nil {
+            resultLabel = "Auto: monitor unavailable"
+        } else {
+            resultLabel = autoEnabled ? "Ready · جاهز" : "Manual only · يدوي"
+        }
         rebuildMenu()
     }
 
@@ -193,8 +274,8 @@ final class KeySwitchApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleAuto() {
         autoEnabled.toggle()
-        prefs.set(autoEnabled, forKey: "autoCorrectV1")
-        prefs.set(true, forKey: "autoSetupV1")
+        prefsStore.saveAutoCorrect(autoEnabled)
+        onboardingDone = true
         automaticEpoch &+= 1
         autoSpaceSeen = false
         refreshAutoMonitor()
@@ -314,7 +395,7 @@ final class KeySwitchApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         automaticEpoch &+= 1
         registerShortcut()
         refreshAutoMonitor()
-        prefs.set(enabled, forKey: "enabled")
+        prefsStore.saveEnabled(enabled)
         if !enabled { resultLabel = "Paused · متوقف" }
         else if !AXIsProcessTrusted() { resultLabel = "Accessibility required · الصلاحيات مطلوبة" }
         else if hotKey == nil { resultLabel = "Manual shortcut unavailable" }
@@ -324,13 +405,13 @@ final class KeySwitchApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleLayout() {
         switchLayout.toggle()
-        prefs.set(switchLayout, forKey: "switchLayout")
+        prefsStore.saveSwitchLayout(switchLayout)
         rebuildMenu()
     }
 
     @objc private func toggleBrowserPaste() {
         browserPaste.toggle()
-        prefs.set(browserPaste, forKey: "browserPaste")
+        prefsStore.saveBrowserPaste(browserPaste)
         rebuildMenu()
     }
 
@@ -370,8 +451,9 @@ final class KeySwitchApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func requestAccess() {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
+        if !AXIsProcessTrusted() { openAccessibilitySettings() }
         refreshAutoMonitor()
-        report(AXIsProcessTrusted() ? "Accessibility granted · تم منح الصلاحية" : "Enable in Privacy & Security · فعّل الصلاحية")
+        report(AXIsProcessTrusted() ? "Ready · جاهز" : "Enable in Privacy & Security · فعّل الصلاحية")
     }
 
     @objc private func about() {

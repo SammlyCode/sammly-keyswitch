@@ -20,6 +20,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../shared/layout.json" Link="layout.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../shared/auto-words.json" Link="auto-words.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../assets/sammly-logo.png" Link="sammly-logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('../assets/sammly-logo.png')" />
     <None Include="../assets/sammly.ico" Link="sammly.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('../assets/sammly.ico')" />
   </ItemGroup>

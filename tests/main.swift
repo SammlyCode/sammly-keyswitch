@@ -22,4 +22,29 @@ if args.count == 5 {
     let unchanged = Set(vocabulary.arabic + vocabulary.english + vocabulary.protected)
     for token in unchanged { precondition(detector.candidate(tail: token + " ", atDocumentStart: true) == nil, "Known valid token changed") }
     print("PASS: \(automaticCases.count + 1) automatic detection tests; \(unchanged.count) known-word protection tests")
+
+    // Isolated first-launch preferences tests (never touches standard UserDefaults)
+    let suite = "com.sammly.keyswitch.unit.\(UUID().uuidString)"
+    let isolated = UserDefaults(suiteName: suite)!
+    defer { isolated.removePersistentDomain(forName: suite) }
+    let store = AppPreferencesStore(defaults: isolated)
+
+    let fresh = store.loadState()
+    precondition(fresh == .freshDefaults, "Fresh defaults mismatch")
+    precondition(fresh.enabled && fresh.autoCorrect && fresh.switchLayout && fresh.browserPaste && !fresh.onboardingDone)
+
+    store.completeOnboarding(autoCorrect: false)
+    let afterManualChoice = store.loadState()
+    precondition(afterManualChoice.onboardingDone && !afterManualChoice.autoCorrect && afterManualChoice.enabled)
+
+    let upgradeSuite = "com.sammly.keyswitch.upgrade.\(UUID().uuidString)"
+    let upgradeDefaults = UserDefaults(suiteName: upgradeSuite)!
+    defer { upgradeDefaults.removePersistentDomain(forName: upgradeSuite) }
+    upgradeDefaults.set(false, forKey: "autoCorrectV1")
+    upgradeDefaults.set(false, forKey: "switchLayout")
+    upgradeDefaults.set(true, forKey: "startupSetupV1")
+    upgradeDefaults.set(true, forKey: "autoSetupV1")
+    let upgraded = AppPreferencesStore(defaults: upgradeDefaults).loadState()
+    precondition(!upgraded.autoCorrect && !upgraded.switchLayout && upgraded.enabled && upgraded.onboardingDone, "Existing user prefs not preserved")
+    print("PASS: 3 isolated onboarding & preference-preservation tests")
 } else { fatalError("Expected layout, conversion fixtures, vocabulary and automatic fixtures") }

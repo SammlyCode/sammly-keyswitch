@@ -1,4 +1,4 @@
-name: Build and test (unsigned QA)
+name: Build and test (QA / Release verification)
 on:
   push:
     branches: [main]
@@ -24,6 +24,15 @@ jobs:
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
+      - name: Verify branding checksums
+        shell: pwsh
+        run: |
+          foreach ($line in Get-Content assets/brand/SHA256SUMS) {
+            if ($line -notmatch '^([a-f0-9]{64})  (.+)$') { throw 'Invalid branding checksum record.' }
+            $expected = $Matches[1]; $relative = $Matches[2]
+            $actual = (Get-FileHash (Join-Path 'assets' $relative) -Algorithm SHA256).Hash
+            if ($actual -ne $expected) { throw "Original branding checksum mismatch: $relative" }
+          }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -34,11 +43,18 @@ jobs:
             choco install innosetup --yes --no-progress
             if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
           }
-      - name: Build x64 test installer
+      - name: Build and unit-test Windows x64 and ARM64 installers
         shell: pwsh
-        run: ./scripts/build-windows.ps1
+        run: ./scripts/build-windows.ps1 -Runtime all
+      - name: Run Windows x64 installer, tray/hook smoke, and desktop probe
+        shell: pwsh
+        run: ./scripts/test-windows-ci.ps1 -ArchLabel x64
       - uses: actions/upload-artifact@v4
         with:
-          name: Sammly-KeySwitch-1-Windows-UNSIGNED-QA
-          path: dist/*-Setup.exe
+          name: Sammly-KeySwitch-1-Windows-UNSIGNED-CI
+          path: |
+            dist/Sammly-KeySwitch-1-Windows-*.exe
+            dist/Sammly-KeySwitch-1-Windows-*.zip
+            dist/Sammly-KeySwitch-1-Windows-*.sha256
+            dist/ci-artifacts/*
           if-no-files-found: error

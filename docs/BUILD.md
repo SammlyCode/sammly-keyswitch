@@ -44,12 +44,15 @@ Expected output:
 Run on Windows PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1 -Runtime all
 ```
 
-Expected output:
+Expected outputs:
 
-- `dist\Sammly-KeySwitch-1-Windows-x64-Setup.exe`
+- `dist\Sammly-KeySwitch-1-Windows-x64-Setup.exe` & `.sha256`
+- `dist\Sammly-KeySwitch-1-Windows-x64-Portable.zip` & `.sha256`
+- `dist\Sammly-KeySwitch-1-Windows-arm64-Setup.exe` & `.sha256`
+- `dist\Sammly-KeySwitch-1-Windows-arm64-Portable.zip` & `.sha256`
 
 ## Notes
 

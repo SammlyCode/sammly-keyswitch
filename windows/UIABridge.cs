@@ -1,0 +1,242 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows.Automation;
+using System.Windows.Automation.Text;
+
+namespace Sammly.KeySwitch;
+
+internal static class UIABridge
+{
+    private static readonly HashSet<string> BrowserProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "chrome", "msedge", "brave", "firefox", "opera", "vivaldi", "arc"
+    };
+
+    private static readonly HashSet<string> BlockedAutoProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "cmd", "powershell", "pwsh", "windowsterminal", "wt", "conhost",
+        "mintty", "alacritty", "wezterm-gui", "code", "cursor", "devenv",
+        "rider64", "idea64", "sublime_text", "1password", "bitwarden",
+        "keepass", "keepassxc", "lastpass"
+    };
+
+    private static readonly string[] SensitiveHints =
+    {
+        "password", "passcode", "one-time code", "otp",
+        "verification code", "secret key", "api key", "private key"
+    };
+
+    internal sealed record SelectionContext(
+        AutomationElement Element,
+        TextPattern Pattern,
+        TextPatternRange Range,
+        string Text,
+        string ProcessName,
+        bool IsBrowser
+    );
+
+    internal sealed record CaretContext(
+        AutomationElement Element,
+        TextPattern Pattern,
+        TextPatternRange CaretRange,
+        string Tail,
+        bool AtStart,
+        string ProcessName,
+        bool IsBrowser
+    );
+
+    internal static string NormalizeSpaces(string s) => s.Replace('\u00A0', ' ');
+
+    internal static bool IsBrowserProcess(string processName) => BrowserProcesses.Contains(processName);
+
+    private static string GetProcessName(IntPtr hwnd)
+    {
+        try
+        {
+            if (Native.GetWindowThreadProcessId(hwnd, out uint pid) == 0 || pid == 0) return "";
+            using var proc = Process.GetProcessById((int)pid);
+            return proc.ProcessName;
+        }
+        catch { return ""; }
+    }
+
+    private static bool IsSafeEditableElement(AutomationElement el, bool autoMode, out string processName, out bool isBrowser)
+    {
+        processName = "";
+        isBrowser = false;
+        try
+        {
+            if (el.GetCurrentPropertyValue(AutomationElement.IsPasswordProperty, true) is bool isPwd && isPwd)
+                return false;
+            if (!el.Current.IsEnabled)
+                return false;
+
+            var ct = el.Current.ControlType;
+            if (ct != ControlType.Edit && ct != ControlType.Document)
+                return false;
+
+            string cls = (el.Current.ClassName ?? "").ToLowerInvariant();
+            string name = (el.Current.Name ?? "").ToLowerInvariant();
+            string autoId = (el.Current.AutomationId ?? "").ToLowerInvariant();
+
+            if (SensitiveHints.Any(h => name.Contains(h, StringComparison.Ordinal) || autoId.Contains(h, StringComparison.Ordinal)))
+                return false;
+
+            int pid = el.Current.ProcessId;
+            if (pid > 0)
+            {
+                using var proc = Process.GetProcessById(pid);
+                processName = proc.ProcessName;
+            }
+            isBrowser = BrowserProcesses.Contains(processName);
+
+            if (autoMode)
+            {
+                if (BlockedAutoProcesses.Contains(processName)) return false;
+                if (isBrowser && (cls.Contains("omnibox") || name.Contains("address and search") || name.Contains("search or enter address") || autoId.Contains("omnibox")))
+                    return false;
+            }
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    internal static SelectionContext? GetSelection(IntPtr hwnd)
+    {
+        try
+        {
+            var el = AutomationElement.FocusedElement;
+            if (el == null || !IsSafeEditableElement(el, autoMode: false, out string procName, out bool isBrowser))
+                return null;
+            if (!el.TryGetCurrentPattern(TextPattern.Pattern, out var obj) || obj is not TextPattern pattern)
+                return null;
+            var ranges = pattern.GetSelection();
+            if (ranges.Length != 1) return null;
+            if (ranges[0].GetAttributeValue(TextPattern.IsReadOnlyAttribute) is bool readOnly && readOnly)
+                return null;
+            string text = ranges[0].GetText(4097);
+            if (text.Length is 0 or > 4096) return null;
+            if (text.Any(c => c < 32 && c != '\t' && c != '\r' && c != '\n')) return null;
+            return new SelectionContext(el, pattern, ranges[0], text, procName, isBrowser);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal static CaretContext? GetCaretTail(IntPtr hwnd, int maxTail = AutoCorrection.MaxTail)
+    {
+        try
+        {
+            if (hwnd == IntPtr.Zero || !Native.IsNonImeKeyboardActive(hwnd)) return null;
+            var el = AutomationElement.FocusedElement;
+            if (el == null || !IsSafeEditableElement(el, autoMode: true, out string procName, out bool isBrowser))
+                return null;
+            if (!el.TryGetCurrentPattern(TextPattern.Pattern, out var obj) || obj is not TextPattern pattern)
+                return null;
+            var ranges = pattern.GetSelection();
+            if (ranges.Length != 1) return null;
+            var caret = ranges[0];
+            if (caret.GetAttributeValue(TextPattern.IsReadOnlyAttribute) is bool readOnly && readOnly)
+                return null;
+            if (caret.CompareEndpoints(TextPatternRangeEndpoint.Start, caret, TextPatternRangeEndpoint.End) != 0)
+                return null; // Text is selected; do not auto-correct.
+
+            var charScan = caret.Clone();
+            int moved = Math.Abs(charScan.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -maxTail));
+            if (moved < 4) return null;
+
+            string charText = charScan.GetText(maxTail + 2) ?? "";
+            bool atStart = moved < maxTail;
+
+            // Isolate current paragraph when UIA TextPattern omits '\n' between Chromium <p> blocks.
+            var oneBack = caret.Clone();
+            if (Math.Abs(oneBack.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -1)) == 1)
+            {
+                var paraScan = oneBack.Clone();
+                paraScan.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Paragraph, -1);
+                paraScan.MoveEndpointByRange(TextPatternRangeEndpoint.End, caret, TextPatternRangeEndpoint.End);
+                string paraText = paraScan.GetText(maxTail + 2) ?? "";
+                if (!string.IsNullOrEmpty(paraText) && paraText.Length < charText.Length && !charText.Contains('\n') && !charText.Contains('\r'))
+                {
+                    return new CaretContext(el, pattern, caret, paraText, true, procName, isBrowser);
+                }
+            }
+
+            return new CaretContext(el, pattern, caret, charText, atStart, procName, isBrowser);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal static TextPatternRange? SelectTrailingRange(CaretContext ctx, string expectedOriginal)
+    {
+        try
+        {
+            var range = ctx.CaretRange.Clone();
+            int moved = Math.Abs(range.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -expectedOriginal.Length));
+            if (moved != expectedOriginal.Length) return null;
+            string actual = range.GetText(expectedOriginal.Length + 2) ?? "";
+            if (NormalizeSpaces(actual) != NormalizeSpaces(expectedOriginal)) return null;
+            range.Select();
+            return range;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal static bool VerifySelectionMatches(TextPattern pattern, TextPatternRange expectedRange, string expectedText)
+    {
+        try
+        {
+            var sel = pattern.GetSelection();
+            if (sel.Length != 1) return false;
+            if (sel[0].CompareEndpoints(TextPatternRangeEndpoint.Start, expectedRange, TextPatternRangeEndpoint.Start) != 0 ||
+                sel[0].CompareEndpoints(TextPatternRangeEndpoint.End, expectedRange, TextPatternRangeEndpoint.End) != 0)
+            {
+                return false;
+            }
+            string actual = sel[0].GetText(expectedText.Length + 4) ?? "";
+            return NormalizeSpaces(actual) == NormalizeSpaces(expectedText);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    internal static bool VerifyTrailingTextAfterCaret(AutomationElement expectedEl, string expectedReplacement)
+    {
+        try
+        {
+            var focused = AutomationElement.FocusedElement;
+            if (focused == null || !focused.GetRuntimeId().SequenceEqual(expectedEl.GetRuntimeId()))
+                return false;
+            if (!focused.TryGetCurrentPattern(TextPattern.Pattern, out var obj) || obj is not TextPattern pattern)
+                return false;
+            var sel = pattern.GetSelection();
+            if (sel.Length != 1) return false;
+            var check = sel[0].Clone();
+            check.MoveEndpointByRange(TextPatternRangeEndpoint.Start, check, TextPatternRangeEndpoint.End);
+            int moved = Math.Abs(check.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -expectedReplacement.Length));
+            if (moved != expectedReplacement.Length) return false;
+            string actual = check.GetText(expectedReplacement.Length + 2) ?? "";
+            return NormalizeSpaces(actual) == NormalizeSpaces(expectedReplacement);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+}
