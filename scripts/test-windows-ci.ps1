@@ -55,7 +55,33 @@ public static class CiDesktopProbe {
     [DllImport("user32.dll")]
     public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
     [DllImport("user32.dll")]
-    public static extern bool PostMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
+    public static extern bool PostMessage(IntPtr hWnd, int Msg, IntPtr wp, IntPtr lp);
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct GUITHREADINFO {
+        public int cbSize; public uint flags;
+        public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
+        public RECT rcCaret;
+    }
+    [DllImport("user32.dll")] public static extern bool GetGUIThreadInfo(uint idThread, ref GUITHREADINFO lpgui);
+    public static void SetWindowLayout(IntPtr hwnd, IntPtr hkl) {
+        PostMessage(hwnd, 0x0050, IntPtr.Zero, hkl);
+        uint tid = GetWindowThreadProcessId(hwnd, out _);
+        var gui = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+        if (tid != 0 && GetGUIThreadInfo(tid, ref gui) && gui.hwndFocus != IntPtr.Zero && gui.hwndFocus != hwnd) {
+            PostMessage(gui.hwndFocus, 0x0050, IntPtr.Zero, hkl);
+        }
+    }
+    public static uint GetFocusedHkl(IntPtr hwnd) {
+        uint tid = GetWindowThreadProcessId(hwnd, out _);
+        var gui = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+        if (tid != 0 && GetGUIThreadInfo(tid, ref gui) && gui.hwndFocus != IntPtr.Zero) {
+            uint ftid = GetWindowThreadProcessId(gui.hwndFocus, out _);
+            if (ftid != 0) tid = ftid;
+        }
+        return unchecked((uint)GetKeyboardLayout(tid).ToInt64());
+    }
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
@@ -195,13 +221,32 @@ if ($interactiveOk) {
     $appProc = Start-Process -FilePath $installedExe -ArgumentList "--diag-log=`"$diagPath`"" -PassThru
     Start-Sleep -Milliseconds 900
 
+    function Capture-Shot([string]$fileName) {
+        $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+        $bmp.Save((Join-Path $outDir $fileName), [System.Drawing.Imaging.ImageFormat]::Png)
+        $g.Dispose(); $bmp.Dispose()
+    }
+
     function Clear-AndSetLayout($hwnd, $hkl) {
         [CiDesktopProbe]::SendCombo(0x11, 0, 0x41) # Ctrl+A
-        Start-Sleep -Milliseconds 50
+        Start-Sleep -Milliseconds 60
         [CiDesktopProbe]::Tap(0x08) # Backspace
-        Start-Sleep -Milliseconds 50
-        [CiDesktopProbe]::PostMessage($hwnd, 0x0050, [IntPtr]::Zero, $hkl) | Out-Null
-        Start-Sleep -Milliseconds 180
+        Start-Sleep -Milliseconds 60
+        [CiDesktopProbe]::SetWindowLayout($hwnd, $hkl)
+        Start-Sleep -Milliseconds 220
+    }
+
+    function Get-FocusedInfo {
+        $fgEl = [System.Windows.Automation.AutomationElement]::FocusedElement
+        if ($fgEl -eq $null) { return 'focused=null' }
+        try {
+            return "ct=$($fgEl.Current.ControlType.ProgrammaticName) pid=$($fgEl.Current.ProcessId) cls=$($fgEl.Current.ClassName)"
+        } catch {
+            return 'focused=err'
+        }
     }
 
     function Get-FocusedDocText {
@@ -220,11 +265,11 @@ if ($interactiveOk) {
 
     function Focus-ByAutomationId($autoId) {
         $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $autoId)
-        for ($i = 0; $i -lt 20; $i++) {
+        for ($i = 0; $i -lt 24; $i++) {
             $el = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
             if ($el -ne $null) {
                 $el.SetFocus()
-                Start-Sleep -Milliseconds 180
+                Start-Sleep -Milliseconds 220
                 return $true
             }
             Start-Sleep -Milliseconds 250
@@ -232,11 +277,33 @@ if ($interactiveOk) {
         return $false
     }
 
+    function Focus-NotepadEditor {
+        $fg = [CiDesktopProbe]::GetForegroundWindow()
+        if ($fg -eq [IntPtr]::Zero) { return $fg }
+        try {
+            $winEl = [System.Windows.Automation.AutomationElement]::FromHandle($fg)
+            if ($winEl -ne $null) {
+                $docCond = New-Object System.Windows.Automation.OrCondition(
+                    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Document)),
+                    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit))
+                )
+                $editor = $winEl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $docCond)
+                if ($editor -ne $null) {
+                    $editor.SetFocus()
+                    Start-Sleep -Milliseconds 200
+                }
+            }
+        } catch {}
+        return [CiDesktopProbe]::GetForegroundWindow()
+    }
+
     # Notepad UIA Suite
     $np2 = Start-Process -FilePath 'notepad.exe' -PassThru
-    Start-Sleep -Milliseconds 1200
+    Start-Sleep -Milliseconds 2200
     try {
-        $fgNp = [CiDesktopProbe]::GetForegroundWindow()
+        $fgNp = Focus-NotepadEditor
+        Log ("Notepad ready: hwnd=$fgNp " + (Get-FocusedInfo))
+        Capture-Shot "ci-notepad-$ArchLabel.png"
         foreach ($pair in @(
             @{ name = 'notepad_hgsghl'; keys = 'hgsghl '; exp = 'السلام'; expLang = 0x0401 },
             @{ name = 'notepad_ugdl'; keys = 'ugd;l '; exp = 'عليكم'; expLang = 0x0401 },
@@ -244,15 +311,15 @@ if ($interactiveOk) {
         )) {
             Clear-AndSetLayout $fgNp $hklUs
             [CiDesktopProbe]::TypePhysicalKeys($pair.keys)
-            Start-Sleep -Milliseconds 500
+            Start-Sleep -Milliseconds 600
             $txt = Get-FocusedDocText
             $guiResults[$pair.name] = $txt.Contains($pair.exp)
             if ($pair.name -eq 'notepad_hgsghl') {
-                $hklAfterAr = [CiDesktopProbe]::GetForegroundHkl($fgNp) -band 0xFFFF
+                $hklAfterAr = [CiDesktopProbe]::GetFocusedHkl($fgNp) -band 0xFFFF
                 $guiResults['notepad_layout_to_ar'] = ($hklAfterAr -eq $pair.expLang)
                 Log ("notepad_layout_to_ar: hkl=0x{0:X4} pass=$($guiResults['notepad_layout_to_ar'])" -f $hklAfterAr)
             }
-            Log "$($pair.name): pass=$($guiResults[$pair.name])"
+            Log "$($pair.name): len=$($txt.Length) pass=$($guiResults[$pair.name])"
         }
 
         foreach ($pair in @(
@@ -262,21 +329,21 @@ if ($interactiveOk) {
         )) {
             Clear-AndSetLayout $fgNp $hklAr
             [CiDesktopProbe]::TypePhysicalKeys($pair.keys)
-            Start-Sleep -Milliseconds 500
+            Start-Sleep -Milliseconds 600
             $txt = Get-FocusedDocText
             $guiResults[$pair.name] = $txt.Contains($pair.exp)
             if ($pair.name -eq 'notepad_hello') {
-                $hklAfterEn = [CiDesktopProbe]::GetForegroundHkl($fgNp) -band 0xFFFF
+                $hklAfterEn = [CiDesktopProbe]::GetFocusedHkl($fgNp) -band 0xFFFF
                 $guiResults['notepad_layout_to_en'] = ($hklAfterEn -eq $pair.expLang)
                 Log ("notepad_layout_to_en: hkl=0x{0:X4} pass=$($guiResults['notepad_layout_to_en'])" -f $hklAfterEn)
             }
-            Log "$($pair.name): pass=$($guiResults[$pair.name])"
+            Log "$($pair.name): len=$($txt.Length) pass=$($guiResults[$pair.name])"
         }
 
         # Rapid typing test
         Clear-AndSetLayout $fgNp $hklUs
         [CiDesktopProbe]::TypePhysicalKeys('hgsghl ', 5)
-        Start-Sleep -Milliseconds 500
+        Start-Sleep -Milliseconds 600
         $guiResults['notepad_rapid'] = (Get-FocusedDocText).Contains('السلام')
         Log "notepad_rapid: pass=$($guiResults['notepad_rapid'])"
 
@@ -287,20 +354,23 @@ if ($interactiveOk) {
         $appProc = Start-Process -FilePath $installedExe -ArgumentList "--diag-log=`"$diagPath`"" -PassThru
         Start-Sleep -Milliseconds 800
 
+        $fgNp = Focus-NotepadEditor
         Clear-AndSetLayout $fgNp $hklUs
         [CiDesktopProbe]::TypePhysicalKeys('hgsghl ')
-        Start-Sleep -Milliseconds 350
-        $guiResults['notepad_auto_off'] = (Get-FocusedDocText).Contains('hgsghl')
-        Log "notepad_auto_off: pass=$($guiResults['notepad_auto_off'])"
+        Start-Sleep -Milliseconds 400
+        $txtAutoOff = Get-FocusedDocText
+        $guiResults['notepad_auto_off'] = $txtAutoOff.Contains('hgsghl')
+        Log "notepad_auto_off: len=$($txtAutoOff.Length) pass=$($guiResults['notepad_auto_off'])"
 
         [CiDesktopProbe]::TypePhysicalKeys('ugd;l')
-        Start-Sleep -Milliseconds 120
+        Start-Sleep -Milliseconds 150
         [CiDesktopProbe]::SendCombo(0x11, 0, 0x41)
-        Start-Sleep -Milliseconds 90
+        Start-Sleep -Milliseconds 100
         [CiDesktopProbe]::SendCombo(0x11, 0x12, 0x4C) # Ctrl+Alt+L
-        Start-Sleep -Milliseconds 550
-        $guiResults['notepad_manual'] = (Get-FocusedDocText).Contains('السلام عليكم')
-        Log "notepad_manual: pass=$($guiResults['notepad_manual'])"
+        Start-Sleep -Milliseconds 650
+        $txtManual = Get-FocusedDocText
+        $guiResults['notepad_manual'] = $txtManual.Contains('السلام عليكم')
+        Log "notepad_manual: len=$($txtManual.Length) pass=$($guiResults['notepad_manual'])"
     } finally {
         if (-not $np2.HasExited) { Stop-Process -Id $np2.Id -Force -ErrorAction SilentlyContinue }
     }
@@ -328,8 +398,8 @@ if ($interactiveOk) {
         $profileDir = Join-Path $outDir "$browserName-profile-$ArchLabel"
         New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
         $url = "file:///$((Resolve-Path $htmlPath).Path.Replace('\','/'))"
-        $proc = Start-Process -FilePath $exePath -ArgumentList "--user-data-dir=`"$profileDir`" --no-first-run --no-default-browser-check --new-window `"$url`"" -PassThru
-        Start-Sleep -Milliseconds 3000
+        $proc = Start-Process -FilePath $exePath -ArgumentList "--user-data-dir=`"$profileDir`" --no-first-run --no-default-browser-check --disable-features=msEdgeWelcomePage,msEdgeAccountConsistency --hide-crash-restore-bubble --new-window `"$url`"" -PassThru
+        Start-Sleep -Milliseconds 3500
         try {
             $fgBrowser = [CiDesktopProbe]::GetForegroundWindow()
             foreach ($pair in @(
@@ -342,10 +412,11 @@ if ($interactiveOk) {
                 if ($fgNow -ne [IntPtr]::Zero) { $fgBrowser = $fgNow }
                 Clear-AndSetLayout $fgBrowser $hklUs
                 [CiDesktopProbe]::TypePhysicalKeys('hgsghl ')
-                Start-Sleep -Milliseconds 600
+                Start-Sleep -Milliseconds 850
                 $txt = Get-FocusedDocText
                 $guiResults[$pair.key] = $txt.Contains('السلام')
-                Log "$($pair.key): focused=$focused pass=$($guiResults[$pair.key])"
+                Log "$($pair.key): focused=$focused $(Get-FocusedInfo) len=$($txt.Length) pass=$($guiResults[$pair.key])"
+                if ($pair.id -eq 'ce-editor') { Capture-Shot "ci-$browserName-$ArchLabel.png" }
             }
 
             # Manual Ctrl+Alt+L inside browser textarea
@@ -353,20 +424,21 @@ if ($interactiveOk) {
             $fgBrowser = [CiDesktopProbe]::GetForegroundWindow()
             Clear-AndSetLayout $fgBrowser $hklUs
             [CiDesktopProbe]::TypePhysicalKeys('lpl]')
-            Start-Sleep -Milliseconds 120
+            Start-Sleep -Milliseconds 150
             [CiDesktopProbe]::SendCombo(0x11, 0, 0x41)
-            Start-Sleep -Milliseconds 90
+            Start-Sleep -Milliseconds 100
             [CiDesktopProbe]::SendCombo(0x11, 0x12, 0x4C)
-            Start-Sleep -Milliseconds 600
-            $guiResults["${browserName}_manual"] = (Get-FocusedDocText).Contains('محمد')
-            Log "${browserName}_manual: focused=$focusedManual pass=$($guiResults["${browserName}_manual"])"
+            Start-Sleep -Milliseconds 750
+            $manualTxt = Get-FocusedDocText
+            $guiResults["${browserName}_manual"] = $manualTxt.Contains('محمد')
+            Log "${browserName}_manual: focused=$focusedManual len=$($manualTxt.Length) pass=$($guiResults["${browserName}_manual"])"
 
             # Password field must remain untouched
             $focusedPw = Focus-ByAutomationId 'pw-input'
-            [CiDesktopProbe]::PostMessage($fgBrowser, 0x0050, [IntPtr]::Zero, $hklUs) | Out-Null
-            Start-Sleep -Milliseconds 140
+            [CiDesktopProbe]::SetWindowLayout($fgBrowser, $hklUs)
+            Start-Sleep -Milliseconds 160
             [CiDesktopProbe]::TypePhysicalKeys('hgsghl ')
-            Start-Sleep -Milliseconds 450
+            Start-Sleep -Milliseconds 500
             $pwTxt = Get-FocusedDocText
             $guiResults["${browserName}_password_protected"] = (-not $pwTxt.Contains('السلام'))
             Log "${browserName}_password_protected: focused=$focusedPw pass=$($guiResults["${browserName}_password_protected"])"

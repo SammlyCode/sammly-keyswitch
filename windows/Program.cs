@@ -483,20 +483,25 @@ internal sealed class KeySwitchTray : ApplicationContext
         if (Native.GetForegroundWindow() != hwnd || !Native.ModifiersReleased()) { Diag("auto:fg_or_mod1"); return; }
 
         UIABridge.CaretContext? ctx = null;
-        for (int attempt = 0; attempt < 4; attempt++)
+        string tailReason = "unknown";
+        for (int attempt = 0; attempt < 5; attempt++)
         {
-            ctx = UIABridge.GetCaretTail(hwnd);
-            if (ctx != null && ctx.Tail.Length > 0 && AutoCorrection.IsSpaceBoundary(ctx.Tail[^1]))
-                break;
+            ctx = UIABridge.GetCaretTail(hwnd, out tailReason);
+            if (ctx != null)
+            {
+                if (ctx.Tail.Length > 0 && AutoCorrection.IsSpaceBoundary(ctx.Tail[^1]))
+                    break;
+                tailReason = $"no_space_tail:{ctx.ProcessName}:{ctx.Tail.Length}";
+            }
             ctx = null;
-            await Task.Delay(15);
+            await Task.Delay(20);
             if (Interlocked.Read(ref automaticEpoch) != epoch || !enabled || !autoEnabled || busy || Native.GetForegroundWindow() != hwnd)
                 return;
         }
         if (ctx == null)
         {
             statusItem.Text = "Auto: editor unsupported or protected";
-            Diag("auto:ctx_null");
+            Diag($"auto:ctx_null:{tailReason}");
             return;
         }
 
@@ -637,7 +642,7 @@ internal sealed class KeySwitchTray : ApplicationContext
         }
         finally
         {
-            ClipboardManager.RestoreIfUnchanged(snapshot, ownSeq.Value);
+            ClipboardManager.RestoreIfUnchanged(snapshot, ownSeq.Value, replacement);
         }
     }
 
@@ -650,9 +655,10 @@ internal sealed class KeySwitchTray : ApplicationContext
             IntPtr hwnd = Native.GetForegroundWindow();
             if (hwnd == IntPtr.Zero) return;
 
-            var before = UIABridge.GetSelection(hwnd);
+            var before = UIABridge.GetSelection(hwnd, out string selReason);
             if (before == null)
             {
+                Diag($"manual:sel_null:{selReason}");
                 statusItem.Text = "Select supported editable text";
                 return;
             }
@@ -660,6 +666,7 @@ internal sealed class KeySwitchTray : ApplicationContext
             var result = converter.Convert(before.Text);
             if (result == null)
             {
+                Diag($"manual:no_conv:{before.ProcessName}");
                 statusItem.Text = "No safe conversion";
                 return;
             }
@@ -719,18 +726,22 @@ internal sealed class KeySwitchTray : ApplicationContext
 
             if (!verified)
             {
+                Diag($"manual:unverified:{before.ProcessName}");
                 statusItem.Text = "Input blocked or unverified; check text";
                 return;
             }
 
             if (switchLayout && Native.GetForegroundWindow() == hwnd)
             {
-                statusItem.Text = Native.RequestLayout(hwnd, result.Target)
+                bool switched = Native.RequestLayout(hwnd, result.Target);
+                Diag($"manual:ok:{before.ProcessName}:switched={switched}");
+                statusItem.Text = switched
                     ? "Converted · تم التصحيح"
                     : "Converted · add target keyboard";
             }
             else
             {
+                Diag($"manual:ok:{before.ProcessName}:switched=skip");
                 statusItem.Text = "Converted · تم التصحيح";
             }
         }

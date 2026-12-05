@@ -99,11 +99,24 @@ internal static class ClipboardManager
         }
     }
 
-    internal static void RestoreIfUnchanged(ClipboardSnapshot snapshot, uint ownSequence)
+    internal static void RestoreIfUnchanged(ClipboardSnapshot snapshot, uint ownSequence, string? expectedTemporaryText = null)
     {
         try
         {
-            if (Native.GetClipboardSequenceNumber() != ownSequence) return;
+            uint currentSeq = Native.GetClipboardSequenceNumber();
+            bool unchanged = currentSeq == ownSequence;
+            if (!unchanged && expectedTemporaryText != null)
+            {
+                try
+                {
+                    if (Clipboard.ContainsText() && Clipboard.GetText() == expectedTemporaryText)
+                    {
+                        unchanged = true;
+                    }
+                }
+                catch { }
+            }
+            if (!unchanged) return;
             if (snapshot.Formats.Count == 0)
             {
                 Clipboard.Clear();
@@ -114,7 +127,7 @@ internal static class ClipboardManager
             {
                 dataObj.SetData(kv.Key, kv.Value);
             }
-            Clipboard.SetDataObject(dataObj, true, 3, 25);
+            Clipboard.SetDataObject(dataObj, true, 5, 30);
         }
         catch
         {

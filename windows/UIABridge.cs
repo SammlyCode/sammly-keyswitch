@@ -62,27 +62,23 @@ internal static class UIABridge
         catch { return ""; }
     }
 
-    private static bool IsSafeEditableElement(AutomationElement el, bool autoMode, out string processName, out bool isBrowser)
+    private static bool IsSafeEditableElement(AutomationElement el, bool autoMode, out string processName, out bool isBrowser, out string failReason)
     {
         processName = "";
         isBrowser = false;
+        failReason = "";
         try
         {
             if (el.GetCurrentPropertyValue(AutomationElement.IsPasswordProperty, true) is bool isPwd && isPwd)
+            {
+                failReason = "password";
                 return false;
+            }
             if (!el.Current.IsEnabled)
+            {
+                failReason = "disabled";
                 return false;
-
-            var ct = el.Current.ControlType;
-            if (ct != ControlType.Edit && ct != ControlType.Document)
-                return false;
-
-            string cls = (el.Current.ClassName ?? "").ToLowerInvariant();
-            string name = (el.Current.Name ?? "").ToLowerInvariant();
-            string autoId = (el.Current.AutomationId ?? "").ToLowerInvariant();
-
-            if (SensitiveHints.Any(h => name.Contains(h, StringComparison.Ordinal) || autoId.Contains(h, StringComparison.Ordinal)))
-                return false;
+            }
 
             int pid = el.Current.ProcessId;
             if (pid > 0)
@@ -92,66 +88,129 @@ internal static class UIABridge
             }
             isBrowser = BrowserProcesses.Contains(processName);
 
+            var ct = el.Current.ControlType;
+            bool editableControlType = ct == ControlType.Edit || ct == ControlType.Document ||
+                (isBrowser && (ct == ControlType.Group || ct == ControlType.Pane || ct == ControlType.Custom));
+            if (!editableControlType)
+            {
+                failReason = $"ct:{ct.ProgrammaticName}:{processName}";
+                return false;
+            }
+
+            string cls = (el.Current.ClassName ?? "").ToLowerInvariant();
+            string name = (el.Current.Name ?? "").ToLowerInvariant();
+            string autoId = (el.Current.AutomationId ?? "").ToLowerInvariant();
+
+            if (SensitiveHints.Any(h => name.Contains(h, StringComparison.Ordinal) || autoId.Contains(h, StringComparison.Ordinal)))
+            {
+                failReason = "sensitive";
+                return false;
+            }
+
             if (autoMode)
             {
-                if (BlockedAutoProcesses.Contains(processName)) return false;
-                if (isBrowser && (cls.Contains("omnibox") || name.Contains("address and search") || name.Contains("search or enter address") || autoId.Contains("omnibox")))
+                if (BlockedAutoProcesses.Contains(processName))
+                {
+                    failReason = $"blocked_proc:{processName}";
                     return false;
+                }
+                if (isBrowser && (cls.Contains("omnibox") || name.Contains("address and search") || name.Contains("search or enter address") || autoId.Contains("omnibox")))
+                {
+                    failReason = "omnibox";
+                    return false;
+                }
             }
 
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            failReason = "safe_ex:" + ex.GetType().Name;
             return false;
         }
     }
 
-    internal static SelectionContext? GetSelection(IntPtr hwnd)
+    internal static SelectionContext? GetSelection(IntPtr hwnd) => GetSelection(hwnd, out _);
+
+    internal static SelectionContext? GetSelection(IntPtr hwnd, out string reason)
     {
+        reason = "ok";
         try
         {
             var el = AutomationElement.FocusedElement;
-            if (el == null || !IsSafeEditableElement(el, autoMode: false, out string procName, out bool isBrowser))
+            if (el == null) { reason = "el_null"; return null; }
+            if (!IsSafeEditableElement(el, autoMode: false, out string procName, out bool isBrowser, out string safeReason))
+            {
+                reason = safeReason;
                 return null;
+            }
             if (!el.TryGetCurrentPattern(TextPattern.Pattern, out var obj) || obj is not TextPattern pattern)
+            {
+                reason = $"no_tp:{el.Current.ControlType.ProgrammaticName}:{procName}";
                 return null;
+            }
             var ranges = pattern.GetSelection();
-            if (ranges.Length != 1) return null;
+            if (ranges.Length != 1) { reason = $"sel_len:{ranges.Length}"; return null; }
             if (ranges[0].GetAttributeValue(TextPattern.IsReadOnlyAttribute) is bool readOnly && readOnly)
+            {
+                reason = "readonly";
                 return null;
+            }
             string text = ranges[0].GetText(4097);
-            if (text.Length is 0 or > 4096) return null;
-            if (text.Any(c => c < 32 && c != '\t' && c != '\r' && c != '\n')) return null;
+            if (text.Length is 0 or > 4096) { reason = $"len:{text.Length}"; return null; }
+            if (text.Any(c => c < 32 && c != '\t' && c != '\r' && c != '\n')) { reason = "ctrl_char"; return null; }
             return new SelectionContext(el, pattern, ranges[0], text, procName, isBrowser);
         }
-        catch
+        catch (Exception ex)
         {
+            reason = "ex:" + ex.GetType().Name;
             return null;
         }
     }
 
-    internal static CaretContext? GetCaretTail(IntPtr hwnd, int maxTail = AutoCorrection.MaxTail)
+    internal static CaretContext? GetCaretTail(IntPtr hwnd, int maxTail = AutoCorrection.MaxTail) =>
+        GetCaretTail(hwnd, out _, maxTail);
+
+    internal static CaretContext? GetCaretTail(IntPtr hwnd, out string reason, int maxTail = AutoCorrection.MaxTail)
     {
+        reason = "ok";
         try
         {
-            if (hwnd == IntPtr.Zero || !Native.IsNonImeKeyboardActive(hwnd)) return null;
+            if (hwnd == IntPtr.Zero) { reason = "hwnd0"; return null; }
+            if (!Native.IsNonImeKeyboardActive(hwnd)) { reason = "ime"; return null; }
             var el = AutomationElement.FocusedElement;
-            if (el == null || !IsSafeEditableElement(el, autoMode: true, out string procName, out bool isBrowser))
+            if (el == null) { reason = "el_null"; return null; }
+            if (!IsSafeEditableElement(el, autoMode: true, out string procName, out bool isBrowser, out string safeReason))
+            {
+                reason = safeReason;
                 return null;
+            }
             if (!el.TryGetCurrentPattern(TextPattern.Pattern, out var obj) || obj is not TextPattern pattern)
+            {
+                reason = $"no_tp:{el.Current.ControlType.ProgrammaticName}:{procName}";
                 return null;
+            }
             var ranges = pattern.GetSelection();
-            if (ranges.Length != 1) return null;
+            if (ranges.Length != 1) { reason = $"sel_len:{ranges.Length}:{procName}"; return null; }
             var caret = ranges[0];
             if (caret.GetAttributeValue(TextPattern.IsReadOnlyAttribute) is bool readOnly && readOnly)
+            {
+                reason = $"readonly:{procName}";
                 return null;
+            }
             if (caret.CompareEndpoints(TextPatternRangeEndpoint.Start, caret, TextPatternRangeEndpoint.End) != 0)
+            {
+                reason = $"not_caret:{procName}";
                 return null; // Text is selected; do not auto-correct.
+            }
 
             var charScan = caret.Clone();
             int moved = Math.Abs(charScan.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -maxTail));
-            if (moved < 4) return null;
+            if (moved < 4)
+            {
+                reason = $"moved:{moved}:{procName}";
+                return null;
+            }
 
             string charText = charScan.GetText(maxTail + 2) ?? "";
             bool atStart = moved < maxTail;
@@ -179,8 +238,9 @@ internal static class UIABridge
 
             return new CaretContext(el, pattern, caret, charText, atStart, procName, isBrowser);
         }
-        catch
+        catch (Exception ex)
         {
+            reason = "ex:" + ex.GetType().Name;
             return null;
         }
     }

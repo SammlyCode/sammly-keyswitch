@@ -36,12 +36,19 @@ jobs:
         run: ./scripts/test-windows-ci.ps1 -ArchLabel x64
       - uses: actions/upload-artifact@v4
         with:
+          name: Sammly-KeySwitch-1-Windows-x64-Logs
+          path: |
+            dist/ci-artifacts/*.log
+            dist/ci-artifacts/*.json
+            dist/ci-artifacts/*.png
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
           name: Sammly-KeySwitch-1-Windows-x64-CI
           path: |
             dist/Sammly-KeySwitch-1-Windows-x64-Setup.exe
             dist/Sammly-KeySwitch-1-Windows-x64-Portable.zip
             dist/Sammly-KeySwitch-1-Windows-x64-*.sha256
-            dist/ci-artifacts/*
           if-no-files-found: error
 
   windows-arm64:
@@ -67,12 +74,19 @@ jobs:
         run: ./scripts/test-windows-ci.ps1 -ArchLabel arm64
       - uses: actions/upload-artifact@v4
         with:
+          name: Sammly-KeySwitch-1-Windows-arm64-Logs
+          path: |
+            dist/ci-artifacts/*.log
+            dist/ci-artifacts/*.json
+            dist/ci-artifacts/*.png
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
           name: Sammly-KeySwitch-1-Windows-arm64-CI
           path: |
             dist/Sammly-KeySwitch-1-Windows-arm64-Setup.exe
             dist/Sammly-KeySwitch-1-Windows-arm64-Portable.zip
             dist/Sammly-KeySwitch-1-Windows-arm64-*.sha256
-            dist/ci-artifacts/*
           if-no-files-found: error
 
   macos:
