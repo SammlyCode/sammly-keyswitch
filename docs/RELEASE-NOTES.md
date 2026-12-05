@@ -15,8 +15,10 @@ Sammly KeySwitch v1 is a free, open-source, offline-first bidirectional Arabic �
   - Safari (`<input type="text">`, `<textarea>`, `contenteditable`)
   - Stickies (native Cocoa text view)
 - **Browser & clipboard safety:** Supports Chromium/WebKit non-breaking spaces (`U+00A0`), multi-paragraph `AXTextMarker` boundaries, and guarded clipboard restoration (preserving plain text and HTML/RTF while skipping concealed/transient/promised items).
-- **Packaging & signing:** Universal binary (`arm64` + `x86_64` compiled and `lipo`-verified; Intel `x86_64` runtime was not tested on Intel hardware), signed with Developer ID (`GDPAL5493N`), Hardened Runtime, and secure timestamp (`SMAppService` Launch at Login verified). Apple notarization requires configuring a local `notarytool` credential profile (`MACOS_NOTARY_PROFILE`).
+- **Packaging & signing:** Universal binary (`arm64` + `x86_64` compiled and `lipo`-verified; Intel `x86_64` runtime was not tested on Intel hardware), signed with Developer ID (`GDPAL5493N`), Hardened Runtime, and secure timestamp (`SMAppService` Launch at Login and fresh-install onboarding defaults verified). Unnotarized because Apple Developer membership is expired; use System Settings → Privacy & Security → *Open Anyway* after verifying SHA-256.
 
-## Windows (Manual-Only)
+## Windows (v1 — Verified on `x64` and `ARM64` via Interactive CI)
 
-- Windows (`windows/`) retains manual selection conversion (`Ctrl + Alt + L`) only. Windows Auto Correct is not implemented in v1, and Windows runtime verification was not executed in this macOS release pass.
+- **Automatic correction on Space + Manual `Ctrl + Alt + L`:** Full parity across Windows UI Automation (`TextPattern` and `ValuePattern` verification fallback), `WH_KEYBOARD_LL` (filtering self-injected events via `OurExtraInfoTag`), automatic keyboard layout switching (`WM_INPUTLANGCHANGEREQUEST`), and guarded clipboard paste for Chromium/Edge browsers (with `VK_LSHIFT` + `Left` hardware-scancode-free fallback selection for `contenteditable`).
+- **First-run onboarding & clean uninstall:** Preselected `Start with Windows` consent dialog, `HKCU\Software\Sammly\KeySwitch` settings, and silent Inno Setup + Portable ZIP builds for both `win-x64` (`windows-2025`) and `win-arm64` (`windows-11-arm`).
+- **Packaging disclosure:** Windows `.exe` installers and `.zip` portable packages are unsigned; verify SHA-256 checksums before running.

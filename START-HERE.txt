@@ -1,15 +1,21 @@
-Sammly KeySwitch · 1 — Quick Start (macOS)
+Sammly KeySwitch · 1 — Quick Start (macOS & Windows)
 
-1. Open Sammly-KeySwitch-1-macOS-Universal.dmg and drag "Sammly KeySwitch.app" into Applications.
-2. Launch Sammly KeySwitch from Applications.
-3. Choose Start at login (optional) and Enable Auto Correct, then grant Accessibility in System Settings -> Privacy & Security -> Accessibility.
+macOS:
+1. Verify SHA-256 of Sammly-KeySwitch-1-macOS-Universal.dmg, open it, and drag "Sammly KeySwitch.app" into Applications.
+2. Launch Sammly KeySwitch from Applications. Because the DMG is Developer ID-signed but not notarized, if Gatekeeper blocks first open: click Done, open System Settings -> Privacy & Security -> Security -> Open Anyway.
+3. Review first-run onboarding (Start at login is preselected with consent) and grant Accessibility when prompted. KeySwitch activates automatically once Accessibility is allowed.
 4. Ensure both "ABC" (or "U.S.") and "Arabic - PC" are added in System Settings -> Keyboard -> Input Sources.
-5. Test Auto Correct in TextEdit, Chrome, ChatGPT, or Safari:
-   - On ABC/US: type "hgsghl" + Space -> corrects to "السلام " and switches to Arabic - PC.
-   - On Arabic - PC: type "اثممخ" + Space -> corrects to "hello " and switches to ABC.
-6. Manual mode: select text and press Control + Option + L.
+
+Windows (x64 & ARM64):
+1. Verify SHA-256 of Sammly-KeySwitch-1-Windows-x64-Setup.exe (or arm64-Setup.exe, or Portable.zip). Packages are unsigned; if SmartScreen warns, verify checksum and choose More info -> Run anyway.
+2. Run the installer (or extract Portable ZIP) and review first-run onboarding (Start with Windows is preselected with consent).
+3. Ensure both "English (US)" and "Arabic (101)" keyboard layouts are installed.
+
+Usage (both platforms):
+- Auto Correct: type "hgsghl" + Space -> "السلام " (switches to Arabic); type "اثممخ" + Space -> "hello " (switches to English).
+- Manual mode: select text and press Control + Option + L (macOS) or Ctrl + Alt + L (Windows).
 
 Notes:
 - Version: 1 | Website: https://sammly.com/
-- Windows builds retain manual correction (Ctrl + Alt + L) only.
+- Tested locally on Apple Silicon (macOS arm64; Intel hardware runtime untested) and via interactive CI on Windows x64 and Windows 11 ARM64.
 - See README.md, README.ar.md, SECURITY.md, docs/BUILD.md, and docs/VALIDATION.md.

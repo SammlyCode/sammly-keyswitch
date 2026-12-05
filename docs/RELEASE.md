@@ -2,16 +2,16 @@
 
 ## Before publishing
 
-- [ ] Test manual and automatic Space correction, focus/clipboard safety and keyboard switching on macOS 13+ using MANUAL-QA.md.
-- [ ] Test conversion behavior on Windows 11 x64.
-- [ ] Build macOS DMG.
-- [ ] Build Windows installer.
-- [ ] Verify app icon and preview images.
-- [ ] Confirm README images render correctly on GitHub.
-- [ ] Sign Windows release.
-- [ ] Sign and notarize macOS release.
-- [ ] Create GitHub release notes.
-- [ ] Publish binaries to GitHub Releases.
+- [x] Test manual and automatic Space correction, focus/clipboard safety and keyboard switching on macOS (`arm64`; Intel runtime untested).
+- [x] Test Auto Correct, Manual `Ctrl + Alt + L`, layout switching, Notepad/Edge/Chrome UIA, and clipboard preservation on Windows `x64` (`windows-2025`) and `ARM64` (`windows-11-arm`).
+- [x] Build macOS DMG (`Developer ID` signed, unnotarized).
+- [x] Build Windows installers and portable archives (`x64` & `ARM64`, unsigned).
+- [x] Verify app icon and 16 branding assets via `scripts/fetch-branding.sh` (`SHA256SUMS`).
+- [ ] Confirm README images render cleanly in public GitHub UI after explicit release approval.
+- [ ] (Optional future commercial release) Sign Windows release with Authenticode certificate.
+- [ ] (Optional future commercial release) Notarize macOS release once Apple Developer membership is renewed.
+- [x] Prepare GitHub release notes (`docs/RELEASE-NOTES.md`).
+- [ ] Publish repository/release publicly (WAIT for explicit user approval).
 
 ## Included release assets
 

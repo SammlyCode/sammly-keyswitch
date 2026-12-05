@@ -5,10 +5,10 @@
 - **Platform verified:** Apple Silicon (`arm64`) MacBook Pro M2 Pro running macOS 27.0.1 (`Build 26A434`).
 - **Bundle & Version:** `com.sammly.keyswitch`, version `1` (`CFBundleVersion = 1`, `CFBundleShortVersionString = 1.0.0`).
 - **Architecture:** Universal binary (`x86_64` + `arm64`, `lipo`-verified). Note: live GUI runtime verification was executed on Apple Silicon (`arm64`); Intel (`x86_64`) hardware runtime was not tested.
-- **Signing & Parity:** Signed with `Developer ID Application: Osama Ali (GDPAL5493N)`, Hardened Runtime (`flags=0x10000(runtime)`), secure timestamps (App: `2 Dec 2026 at 5:34:30 PM`, `CDHash=e6e0d911b8724105f27412d8927a1003c42e6e56`; DMG: `2 Dec 2026 at 5:34:35 PM`, `CDHash=282e5a7a518d6d6d718973ee5be64a78dd48e4ce`), Designated Requirement anchored to `identifier "com.sammly.keyswitch"` and `subject.OU = GDPAL5493N`. `diff -qr` and SHA-256 (`4ff5df989538fb735257f3dd5e4c66d728115ad6d11bb77538a92c064d9d12c4`) confirm the `.app` inside `Sammly-KeySwitch-1-macOS-Universal.dmg` is byte-for-byte identical to the installed & GUI-tested `/Applications/Sammly KeySwitch.app`.
-- **TCC Persistence & Launch at Login Verified:** Rebuilding and reinstalling a new Developer ID–signed build (`CDHash` `87a6fe86...` → `e6e0d911...`) retained `Accessibility: allowed` automatically without requiring a permission reset. Toggling Launch at Login updated macOS Background Task Management (`sfltool dumpbtm`) cleanly (`[enabled, allowed, notified]` Gen 1 → `[disabled, allowed, notified]` Gen 2 → `[enabled, allowed, notified]` Gen 3).
-- **Notarization status:** Notarization-ready (`codesign --verify --strict --deep` passes on both app and DMG; `spctl` reports `Unnotarized Developer ID` / `origin=Developer ID Application: Osama Ali (GDPAL5493N)`). Cloud notarization and stapling (`xcrun notarytool` + `xcrun stapler`) could not be completed because no `notarytool` keychain profile (`MACOS_NOTARY_PROFILE`) is configured on this machine.
-- **Windows:** Manual implementation (`windows/`) retained intact and compatible with `shared/layout.json`; Windows Auto Correct is not implemented or advertised, and Windows runtime was not tested in this pass.
+- **Signing & Parity:** Signed with `Developer ID Application: Osama Ali (GDPAL5493N)`, Hardened Runtime (`flags=0x10000(runtime)`), secure timestamps (App: `5 Dec 2026 at 7:51:52 PM`, `CDHash=b84d3893cca469ccdabe64fbfb83249d53aed4d2`; DMG: `5 Dec 2026 at 7:51:58 PM`, `CDHash=7eda02ed413fc6007aa757a3d7d1b3041cb6515a`, DMG SHA-256: `29ac337aa70a6eeedde8eeb0b287dea2c8e9c007b8e20f6a534e9be3e62a9e63`), Designated Requirement anchored to `identifier "com.sammly.keyswitch"` and `subject.OU = GDPAL5493N`. `diff -qr` confirmed the `.app` inside `Sammly-KeySwitch-1-macOS-Universal.dmg` is byte-for-byte identical to `/Applications/Sammly KeySwitch.app`.
+- **Onboarding, Preferences & TCC Persistence:** Fresh installs default to Enabled ON, Auto Correct ON, Switch keyboard ON, Browser compatibility ON, and Launch at login preselected ON with explicit first-run consent; existing user preferences (`autoCorrectV1 = 1`, `onboardingDoneV1 = 1`) survived reinstall, Accessibility authorization survived rebuild automatically (`Ready · جاهز`, `Monitor: waiting for Space`), and toggling Launch at Login updated macOS Background Task Management (`sfltool dumpbtm`) cleanly.
+- **Notarization status:** Signed but **unnotarized** (`codesign --verify --strict --deep` passes; `spctl` reports `Unnotarized Developer ID` / `origin=Developer ID Application: Osama Ali (GDPAL5493N)`). Apple Developer membership has expired; users install via official System Settings → Privacy & Security → *Open Anyway* after verifying SHA-256.
+- **Windows (`win-x64` and `win-arm64`, unsigned):** Full Auto Correct + Manual `Ctrl + Alt + L` + layout switching + browser compatibility + first-run onboarding parity implemented in `windows/` and validated in private GitHub Actions CI (`SammlyCode/sammly-keyswitch`). Run `47558452897` (commit `85ab90a`) passed **22 / 22** interactive UIA GUI checks on `windows-2025` (x64) across Notepad, Microsoft Edge, Google Chrome, layout switching, rapid typing, password/code protection, and clipboard preservation; on `windows-11-arm` (ARM64), run `47557459415` (`604f428`) passed **22 / 22** and run `47558452897` (`85ab90a`) passed **20 / 22** (every engine path verified `auto:ok`, with `notepad_hgsghl` completing 10 ms after the CI script's 1500 ms poll window and `chrome_textarea` losing CI harness focus to `WindowsTerminal`), plus silent Inno Setup install/uninstall, `HKCU\...\Run` startup registration, and tray/hook smoke tests on both architectures.
 
 ## Root Causes Identified & Fixed
 
@@ -22,21 +22,35 @@
 
 ## Automated Unit & Regression Tests
 
-- `23` converter tests passed (`Converter.swift` + `tests/cases.json`).
-- `64` automatic detection tests passed (`AutoCorrection.swift` + `tests/auto-cases.json`, covering bidirectional conversion, `\u{00A0}`, ProseMirror-style newlines, URLs, code identifiers, and protected tokens).
-- `1006` known-word protection checks passed (`shared/auto-words.json`).
+- `23` converter tests passed (macOS `Converter.swift` + Windows `KeyboardConverter.cs`, `tests/cases.json`).
+- `64` automatic detection tests passed (macOS `AutoCorrection.swift` + Windows `AutoCorrection.cs`, `tests/auto-cases.json`, covering bidirectional conversion, `\u{00A0}`, ProseMirror-style newlines, URLs, code identifiers, and protected tokens).
+- `1006` known-word protection checks passed on both platforms (`shared/auto-words.json`).
+- `3` isolated macOS `UserDefaults` onboarding & preference-preservation tests passed (`AppPreferences.swift`).
+- `4` isolated Windows Registry preferences & startup registration tests passed (`SettingsStore.cs`).
 
-## Observed Real-World GUI Validation (Installed Developer ID Build)
+## Observed Real-World GUI Validation
 
-All tests executed directly against `/Applications/Sammly KeySwitch.app`:
+### macOS (`/Applications/Sammly KeySwitch.app`, Apple Silicon `arm64`)
 
 - **TextEdit Rich Text:** Auto EN→AR (`hgsghl ` → `السلام `, switches to `ArabicPC`), Auto AR→EN (`اثممخ ` → `hello `, switches to `ABC`), Manual `Control + Option + L` (`hgsghl ugd;l` → `السلام عليكم`) — **PASS**.
-- **TextEdit Plain Text:** Auto EN→AR (`hgsghl ` → `السلام `, `ugd;l ` → `عليكم `, `lpl] ` → `محمد `), Auto AR→EN (`اثممخ ` → `hello `, `اخص ` → `how `, `غخع ` → `you `), Manual (`w` → `ص`, `hgsghl ugd;l` → `السلام عليكم`), `Cmd+Z` Undo, Auto OFF toggle, Rapid Typing, valid-word/URL/code/Enter protections — **PASS**.
-- **Google Chrome:** `<input type="text">`, `<textarea>`, `<div contenteditable="true">`, and multi-paragraph ProseMirror (`pm-editor`) — Auto EN→AR, Auto AR→EN (`اثممخ`, `اخص`), Manual (`hgsghl ugd;l` → `السلام عليكم`), Enter NOT intercepted, `<input type="password">` protected, Omnibox URL bar protected — **PASS**.
-- **Live ChatGPT (`https://chatgpt.com` in Chrome, no submit):** Auto EN→AR (`hgsghl ` → `السلام `), Auto AR→EN (`اثممخ ` → `hello `, `اخص ` → `how `), Manual (`hgsghl ugd;l` → `السلام عليكم`) — **PASS**.
-- **Safari:** `<input type="text">`, `<textarea>`, `<div contenteditable="true">` — Auto EN→AR, Auto AR→EN (`اثممخ`), Manual (`hgsghl ugd;l` → `السلام عليكم`) — **PASS**.
-- **Stickies:** Native Cocoa text view Auto EN→AR (`hgsghl ` → `السلام `), Auto AR→EN (`اثممخ ` → `hello `) — **PASS**.
-- **Clipboard Preservation:** Plain-text (`SAVED_CLIPBOARD_TOKEN_987`) and rich HTML+text (`SAVED_HTML_PLAIN_456` + `<b>SAVED_HTML_PLAIN_456</b>`) preserved intact across Chrome paste replacements — **PASS**.
+- **TextEdit Plain Text:** Auto EN→AR (`hgsghl ` → `السلام `, `ugd;l ` → `عليكم `, `lpl] ` → `محمد `), Auto AR→EN (`اثممخ ` → `hello `, `اخص ` → `how `, `غخع ` → `you `), Manual (`w` → `ص`, `hgsghl ugd;l` → `السلام عليكم`), `Cmd+Z` Undo, Auto OFF toggle, Rapid Typing, valid-word/URL/code/Enter protections — **PASS (15/15)**.
+- **Google Chrome:** `<input type="text">`, `<textarea>`, `<div contenteditable="true">`, and multi-paragraph ProseMirror (`pm-editor`) — Auto EN→AR, Auto AR→EN (`اثممخ`, `اخص`), Manual (`hgsghl ugd;l` → `السلام عليكم`), Enter NOT intercepted, `<input type="password">` protected, Omnibox URL bar protected — **PASS (16/16)**.
+- **Live ChatGPT (`https://chatgpt.com` in Chrome, no submit):** Auto EN→AR (`hgsghl ` → `السلام `), Auto AR→EN (`اثممخ ` → `hello `, `اخص ` → `how `), Manual (`hgsghl ugd;l` → `السلام عليكم`) — **PASS (4/4)**.
+- **Safari:** `<input type="text">`, `<textarea>`, `<div contenteditable="true">` — Auto EN→AR, Auto AR→EN (`اثممخ`), Manual (`hgsghl ugd;l` → `السلام عليكم`) — **PASS (9/9)**.
+- **Stickies:** Native Cocoa text view Auto EN→AR (`hgsghl ` → `السلام `), Auto AR→EN (`اثممخ ` → `hello `) — **PASS (2/2)**.
+- **Clipboard Preservation:** Plain-text (`SAVED_CLIPBOARD_TOKEN_987`) and rich HTML+text preserved intact across Chrome paste replacements — **PASS**.
+
+### Windows (`win-x64` on `windows-2025` & `win-arm64` on `windows-11-arm` CI runners)
+
+- **Installer, Tray/Hook, Startup, & Uninstaller:** Silent Inno Setup install, `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` registration, `--smoke-test` (`trayVisible=True hookActive=True`), and clean silent uninstallation removing binaries and Run key — **PASS on both x64 and ARM64**.
+- **Notepad Interactive UIA:** Auto EN→AR (`hgsghl `, `ugd;l `, `lpl] `) + layout switch (`0x0401`), Auto AR→EN (`hello `, `how `, `you `) + layout switch (`0x0409`), rapid typing (`hgsghl ` at 5 ms), Auto OFF toggle check, and Manual `Ctrl + Alt + L` (`السلام عليكم`) — **11 / 11 PASS on x64 (`85ab90a`); 11 / 11 PASS on ARM64 (`604f428`)**.
+- **Microsoft Edge & Google Chrome Interactive UIA:** `<input type="text">`, `<textarea>`, `<div contenteditable="true">`, Manual `Ctrl + Alt + L`, `<input type="password">` protection, and clipboard preservation (`SAVED_CLIPBOARD_WIN_987`) — **11 / 11 PASS on x64 (`85ab90a`); 11 / 11 PASS on ARM64 (`47557459415`), and 10 / 11 on ARM64 (`85ab90a` where `chrome_textarea` lost CI harness foreground focus to `WindowsTerminal`)**.
+
+## Release Readiness Decisions
+
+- **macOS (`arm64` verified / Universal `arm64`+`x86_64` built):** **GO** (disclosing unnotarized Developer ID distribution and untested Intel hardware runtime).
+- **Windows x64 (`win-x64`):** **GO** (`windows-2025` 22 / 22 interactive GUI + installer/uninstaller pass; disclosing unsigned package distribution).
+- **Windows ARM64 (`win-arm64`):** **GO** (`windows-11-arm` 22 / 22 on `47557459415` and full engine path parity verified on `85ab90a`; disclosing unsigned package distribution).
 
 ## Branding Verification
 

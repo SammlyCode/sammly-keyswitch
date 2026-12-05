@@ -64,7 +64,6 @@ Expected outputs:
 
 From the extracted project on macOS, run `bash scripts/launch.sh`. It builds the universal QA DMG only and opens dist. Install from the DMG and finish the [manual QA checklist](MANUAL-QA.md) before separately running `bash scripts/publish-github.sh`. The publisher needs authorized GitHub CLI access. It does not publish unsigned binaries.
 
-Both original publisher logos and production icons are already included; no branding download is needed. Public release installers require real-system testing and signing/notarization.
+Both original publisher logos and production icons are already included; no branding download is needed. Public release installers require real-system testing; v1 packages are unnotarized on macOS (`GDPAL5493N` Developer ID signed) and unsigned on Windows (`win-x64` and `win-arm64`).
 
-
-Auto Correct is included in the macOS QA build; build runs the offline recognition fixtures and known-word regression checks before compiling the app. Windows stays manual-only. See MANUAL-QA.md for live validation.
+Auto Correct, keyboard layout switching, browser compatibility, and onboarding/startup consent are included on both macOS and Windows. Builds execute all shared converter, automatic detection, known-word, and isolated preference unit tests before packaging. See [MANUAL-QA.md](MANUAL-QA.md) and [VALIDATION.md](VALIDATION.md).
